@@ -13,6 +13,7 @@ public static class TaxPermissions
     public const string ReturnsFile = "erp-tax.returns.file";
     public const string ReturnsAmend = "erp-tax.returns.amend";
     public const string ReturnsExport = "erp-tax.returns.export";
+    public const string Replay = "erp-tax.replay";
 
     public static IReadOnlyList<PermissionDefinition> All { get; } =
     [
@@ -26,6 +27,7 @@ public static class TaxPermissions
         new(WithholdingRead, "View a company's withholding tax: what was withheld by code and period, the per-party lists for the certificates and the withholdings whose party has no tax number"),
         new(ReturnsFile, "File a company's VAT return for a period: freeze its figures, layout and documents with the authority's reference"),
         new(ReturnsAmend, "Amend a filed VAT return with a reason: a new revision, the earlier ones are kept"),
-        new(ReturnsExport, "Export a VAT return to Excel")
+        new(ReturnsExport, "Export a VAT return to Excel"),
+        new(Replay, "Send the return-filed events again, for a module that joined later (Reporting)")
     ];
 }

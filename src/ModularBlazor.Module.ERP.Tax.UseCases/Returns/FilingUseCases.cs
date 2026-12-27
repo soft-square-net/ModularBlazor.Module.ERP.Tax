@@ -50,7 +50,8 @@ public sealed class ReturnFiler(ReturnLoader loader, ReturnBuilder builder, IRep
         if (amend && revisions[^1].SameFigures(live.Output, live.Input, live.CarriedIn, live.Payable, live.CarriedOut, live.Documents))
             return Result<ReturnDto>.Invalid(new ValidationError("The documents give the same figures as the last revision: there is nothing to amend."));
 
-        var now = clock.GetUtcNow();
+        var at = clock.GetUtcNow();
+        var now = new DateTimeOffset(at.UtcTicks / 10 * 10, TimeSpan.Zero);   // the database keeps microseconds: the same moment read back is the event's version, so a replay repeats it exactly
         var snapshot = JsonSerializer.Serialize(ReturnBuilder.Freeze(live, l), ReturnJson.Options);
         var row = FiledReturn.Create(l.Company.Code, year, period, revisions.Count + 1, reference, reason, now, access.UserId ?? "unknown",
             live.Output, live.Input, live.CarriedIn, live.Payable, live.CarriedOut, live.Documents, snapshot);
@@ -138,5 +139,29 @@ public sealed class ExportReturnHandler(ReturnLoader loader, GetReturnHandler re
         lines.AddRange(d.Items.Select(i => new SheetRow([i.BoxCode, i.Kind, i.Number, i.Date, Name(i.PartyNameEn ?? i.PartyCode, i.PartyNameAr), i.PartyTaxNumber, i.TaxCode, i.Net, i.Tax])));
         if (d.Truncated) lines.Add(new([T($"Only the first {d.Items.Count} of {d.Total} lines are listed.", $"عرض أول {d.Items.Count} سطر من {d.Total}.")]));
         return [new(T("Return", "الإقرار"), head), new(T("Boxes", "الخانات"), boxes), new(T("Lines", "السطور"), lines)];
+    }
+}
+
+public sealed record ReplayDto(int Returns);
+
+public sealed record ReplayReturnsCommand : ICommand<Result<ReplayDto>>;
+
+/// <summary>
+/// Sends the return-filed event again for every filed or amended revision, as it was (the same version, the moment of the filing), for a module that joined after the returns were filed
+/// (Reporting). The platform keeps sent events for seven days only, so the events are built from what this module stores. A receiver keeps the newest revision of a period.
+/// </summary>
+public sealed class ReplayReturnsHandler(IReadRepository<FiledReturn> filed, IIntegrationEvents events) : ICommandHandler<ReplayReturnsCommand, Result<ReplayDto>>
+{
+    public async ValueTask<Result<ReplayDto>> Handle(ReplayReturnsCommand command, CancellationToken ct)
+    {
+        var count = 0;
+        foreach (var row in await filed.ListAsync(new AllFiledReturnsSpec(), ct))
+        {
+            var frozen = JsonSerializer.Deserialize<FrozenReturnDto>(row.Snapshot!.Json, ReturnJson.Options)!.Return;
+            events.Publish(TaxEvents.ReturnFiled, new ReturnFiled(row.CompanyCode, row.Year, row.Period, frozen.Frequency, frozen.Start, frozen.End, row.Revision, row.Status, row.Output, row.Input, row.Payable, row.CarriedOut, row.FiledAt.UtcTicks),
+                $"return-filed:{row.CompanyCode}:{row.Year}:{row.Period}:{row.Revision}");
+            count++;
+        }
+        return new ReplayDto(count);
     }
 }

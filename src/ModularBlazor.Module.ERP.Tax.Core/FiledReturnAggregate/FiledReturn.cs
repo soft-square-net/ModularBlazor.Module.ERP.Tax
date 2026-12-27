@@ -94,3 +94,9 @@ public sealed class FiledRevisionSpec : Specification<FiledReturn>
         else Query.OrderByDescending(r => r.Revision);
     }
 }
+
+/// <summary>Every revision of every company's returns with its snapshot, for sending the events again.</summary>
+public sealed class AllFiledReturnsSpec : Specification<FiledReturn>
+{
+    public AllFiledReturnsSpec() => Query.Include(r => r.Snapshot).OrderBy(r => r.CompanyCode).ThenBy(r => r.Year).ThenBy(r => r.Period).ThenBy(r => r.Revision).AsNoTracking();
+}

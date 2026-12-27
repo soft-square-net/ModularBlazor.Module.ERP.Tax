@@ -18,6 +18,7 @@ public static class ServiceConfigs
         services.Configure<TaxOptions>(settings.GetSection("Tax"));
         services.AddInfrastructureServices();
         services.AddScoped<CompanyDirectory>();
+        services.AddScoped<CompanyScopes>();
         services.AddScoped<ReturnLoader>();
         services.AddScoped<ReturnBuilder>();
         services.AddScoped<ReturnFiler>();

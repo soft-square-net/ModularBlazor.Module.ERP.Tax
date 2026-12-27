@@ -172,4 +172,22 @@ public sealed class FilingTests(PostgreSqlDatabase database) : IClassFixture<Pos
         filed.Value.Content.Take(2).ShouldBe([(byte)'P', (byte)'K']);   // a zip, as every .xlsx is
         (await export.Handle(new ExportReturnQuery("BR", 2027, 3, null, false), Ct)).IsSuccess.ShouldBeTrue();
     }
+
+    [Fact]
+    public async Task ReplaySendsEveryRevisionAgainAsItWasSent()
+    {
+        await using var c = await TenantAsync("fil8");
+        var p = Build(c);
+        await new FileReturnHandler(p.Filer).Handle(new FileReturnCommand("HQ", 2027, 3, "A1"), Ct);
+        c.Add(Doc("invoice", "I9", new DateOnly(2027, 3, 25), 100m, 14m));
+        await c.SaveChangesAsync(Ct);
+        await new AmendReturnHandler(p.Filer).Handle(new AmendReturnCommand("HQ", 2027, 3, "A2", "Late invoice"), Ct);
+        var replayed = new RecordingEvents();
+
+        var r = await new ReplayReturnsHandler(new EfRepository<FiledReturn>(c), replayed).Handle(new ReplayReturnsCommand(), Ct);
+
+        r.Value.Returns.ShouldBe(2);
+        replayed.Filed.ShouldBe(p.Events.Filed);   // the same events, versions included
+        replayed.Sent.Select(s => s.Subject).ShouldBe(p.Events.Sent.Select(s => s.Subject));
+    }
 }
