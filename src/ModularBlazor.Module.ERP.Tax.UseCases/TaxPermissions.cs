@@ -7,6 +7,7 @@ public static class TaxPermissions
     public const string SettingsWrite = "erp-tax.settings.write";
     public const string BoxesRead = "erp-tax.boxes.read";
     public const string BoxesWrite = "erp-tax.boxes.write";
+    public const string DocumentsRead = "erp-tax.documents.read";
 
     public static IReadOnlyList<PermissionDefinition> All { get; } =
     [
@@ -14,6 +15,7 @@ public static class TaxPermissions
         new(SettingsRead, "View a company's tax settings (how often it files and the due day) and the tax codes"),
         new(SettingsWrite, "Change a company's tax settings"),
         new(BoxesRead, "View a company's VAT return layout (its boxes and the tax codes in them)"),
-        new(BoxesWrite, "Make, change and delete the boxes of a company's VAT return layout, and start from the standard layout")
+        new(BoxesWrite, "Make, change and delete the boxes of a company's VAT return layout, and start from the standard layout"),
+        new(DocumentsRead, "View the tax lines taken from posted documents, the list of lines that are not classified and the totals of the tax accounts")
     ];
 }

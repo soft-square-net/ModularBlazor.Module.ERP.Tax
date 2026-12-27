@@ -45,6 +45,9 @@ public sealed class FakeApi : HttpMessageHandler
 {
     public List<(string Method, string Path)> Calls { get; } = [];
 
+    /// <summary>The query string of each call (with its leading ?), in order.</summary>
+    public List<string> Queries { get; } = [];
+
     /// <summary>The paths a POST creates something at: answered 201, as the API does.</summary>
     public HashSet<string> Created { get; } = [];
 
@@ -71,12 +74,32 @@ public sealed class FakeApi : HttpMessageHandler
             [ { "id": 1, "companyCode": "HQ", "code": "S-STD", "nameEn": "Sales standard", "nameAr": "مبيعات", "side": "sales", "sortOrder": 10, "isActive": true, "taxCodes": [ "VAT14" ], "version": 3 } ]
             """,
         ["/api/erp-tax/boxes/BR"] = "[]",
+        ["/api/erp-tax/control-accounts/HQ"] = """
+            [ { "companyCode": "HQ", "account": "2301", "role": "output-vat" } ]
+            """,
+        ["/api/erp-tax/control-accounts/BR"] = "[]",
+        ["/api/erp-tax/ledger/HQ"] = """
+            { "companyCode": "HQ", "year": 2027, "rows": [ { "account": "2301", "role": "output-vat", "totalDebit": 4, "totalCredit": 14,
+              "months": [ { "month": 1, "debit": 0, "credit": 0 }, { "month": 2, "debit": 0, "credit": 0 }, { "month": 3, "debit": 0, "credit": 14 }, { "month": 4, "debit": 4, "credit": 0 },
+                          { "month": 5, "debit": 0, "credit": 0 }, { "month": 6, "debit": 0, "credit": 0 }, { "month": 7, "debit": 0, "credit": 0 }, { "month": 8, "debit": 0, "credit": 0 },
+                          { "month": 9, "debit": 0, "credit": 0 }, { "month": 10, "debit": 0, "credit": 0 }, { "month": 11, "debit": 0, "credit": 0 }, { "month": 12, "debit": 0, "credit": 0 } ] } ] }
+            """,
+        ["/api/erp-tax/ledger/BR"] = """{ "companyCode": "BR", "year": 2027, "rows": [] }""",
+        ["/api/erp-tax/not-classified/HQ"] = """
+            { "companyCode": "HQ", "total": 2, "truncated": false, "items": [
+              { "companyCode": "HQ", "kind": "invoice", "side": "sales", "number": "INV-2", "lineNumber": 1, "date": "2027-03-10", "partyCode": "C1", "partyNameEn": "Acme", "partyNameAr": "أكمي",
+                "taxCode": null, "net": 100, "tax": 0, "reason": "no-code" },
+              { "companyCode": "HQ", "kind": "bill", "side": "purchases", "number": "B-9", "lineNumber": 2, "date": "2027-03-11", "partyCode": "S1", "partyNameEn": null, "partyNameAr": null,
+                "taxCode": "EXEMPT", "net": 50, "tax": 0, "reason": "no-box" } ] }
+            """,
+        ["/api/erp-tax/not-classified/BR"] = """{ "companyCode": "BR", "total": 0, "truncated": false, "items": [] }""",
     };
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var path = request.RequestUri!.AbsolutePath.TrimEnd('/');
         Calls.Add((request.Method.Method, path));
+        Queries.Add(request.RequestUri.Query);
         if (request.Content is { } content) Bodies[$"{request.Method.Method} {path}"] = await content.ReadAsStringAsync(cancellationToken);
         var json = Answers.TryGetValue($"{request.Method.Method} {path}", out var specific) ? specific : Answers.GetValueOrDefault(path);
         return json is not null

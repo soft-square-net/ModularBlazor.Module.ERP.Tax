@@ -12,3 +12,5 @@ using soft.square.net.ModularBlazor.Abstractions.Shell;
 [assembly: MenuLink("erp-tax-dashboard", "Dashboard", "erp-tax/dashboard", Parent = "tax", Order = 0)]
 [assembly: MenuLink("erp-tax-settings", "Tax settings", "erp-tax/settings", Parent = "tax", Order = 1)]
 [assembly: MenuLink("erp-tax-boxes", "Return layout", "erp-tax/boxes", Parent = "tax", Order = 2)]
+[assembly: MenuLink("erp-tax-accounts", "Tax accounts", "erp-tax/accounts", Parent = "tax", Order = 3)]
+[assembly: MenuLink("erp-tax-not-classified", "Not classified", "erp-tax/not-classified", Parent = "tax", Order = 4)]

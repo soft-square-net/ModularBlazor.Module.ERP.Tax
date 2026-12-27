@@ -1,4 +1,6 @@
 using ModularBlazor.Module.ERP.Tax.UseCases.Boxes;
+using ModularBlazor.Module.ERP.Tax.UseCases.Documents;
+using ModularBlazor.Module.ERP.Tax.UseCases.Ledger;
 using ModularBlazor.Module.ERP.Tax.UseCases.Settings;
 using ModularBlazor.Module.ERP.Tax.UseCases.TaxCodes;
 
@@ -10,6 +12,7 @@ public static class TaxEndpoints
     public sealed record NewBox(BoxInput Input);
     public sealed record BoxEdit(int Version, BoxInput Input);
     public sealed record SaveSettings(SettingsInput Input);
+    public sealed record SaveControlAccount(ControlAccountInput Input);
 
     public static void Map(IEndpointRouteBuilder group)
     {
@@ -24,6 +27,12 @@ public static class TaxEndpoints
         group.MapPost("/boxes/{company}/starter", StartLayoutAsync).RequirePermission(TaxPermissions.BoxesWrite).WithName("Tax_StartLayout");
         group.MapPut("/boxes/{company}/{code}", UpdateBoxAsync).RequirePermission(TaxPermissions.BoxesWrite).WithName("Tax_UpdateBox");
         group.MapDelete("/boxes/{company}/{code}", DeleteBoxAsync).RequirePermission(TaxPermissions.BoxesWrite).WithName("Tax_DeleteBox");
+
+        group.MapGet("/control-accounts/{company}", ListControlAccountsAsync).RequirePermission(TaxPermissions.SettingsRead).WithName("Tax_ListControlAccounts");
+        group.MapPut("/control-accounts/{company}", SetControlAccountAsync).RequirePermission(TaxPermissions.SettingsWrite).WithName("Tax_SetControlAccount");
+        group.MapDelete("/control-accounts/{company}/{account}", DeleteControlAccountAsync).RequirePermission(TaxPermissions.SettingsWrite).WithName("Tax_DeleteControlAccount");
+        group.MapGet("/ledger/{company}", LedgerAsync).RequirePermission(TaxPermissions.DocumentsRead).WithName("Tax_GetLedger");
+        group.MapGet("/not-classified/{company}", NotClassifiedAsync).RequirePermission(TaxPermissions.DocumentsRead).WithName("Tax_ListNotClassified");
     }
 
     /// <param name="activeOnly">Only tax codes that are switched on.</param>
@@ -50,6 +59,24 @@ public static class TaxEndpoints
 
     private static async Task<Results<Ok<BoxDto>, ProblemHttpResult>> UpdateBoxAsync(string company, string code, BoxEdit b, ISender sender, CancellationToken ct) =>
         (await sender.Send(new UpdateBoxCommand(company, code, b.Version, b.Input), ct)).ToOkResult();
+
+    private static async Task<Results<Ok<IReadOnlyList<ControlAccountDto>>, ProblemHttpResult>> ListControlAccountsAsync(string company, ISender sender, CancellationToken ct) =>
+        (await sender.Send(new ListControlAccountsQuery(company), ct)).ToOkResult();
+
+    private static async Task<Results<Ok<ControlAccountDto>, ProblemHttpResult>> SetControlAccountAsync(string company, SaveControlAccount b, ISender sender, CancellationToken ct) =>
+        (await sender.Send(new SetControlAccountCommand(company, b.Input), ct)).ToOkResult();
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> DeleteControlAccountAsync(string company, string account, ISender sender, CancellationToken ct) =>
+        (await sender.Send(new DeleteControlAccountCommand(company, account), ct)).ToNoContentResult();
+
+    /// <param name="year">The year of the totals.</param>
+    private static async Task<Results<Ok<LedgerDto>, ProblemHttpResult>> LedgerAsync(string company, int year, ISender sender, CancellationToken ct) =>
+        (await sender.Send(new LedgerQuery(company, year), ct)).ToOkResult();
+
+    /// <param name="from">First document date (optional).</param>
+    /// <param name="to">Last document date (optional).</param>
+    private static async Task<Results<Ok<NotClassifiedListDto>, ProblemHttpResult>> NotClassifiedAsync(string company, ISender sender, CancellationToken ct, DateOnly? from = null, DateOnly? to = null) =>
+        (await sender.Send(new NotClassifiedQuery(company, from, to), ct)).ToOkResult();
 
     private static async Task<Results<NoContent, ProblemHttpResult>> DeleteBoxAsync(string company, string code, ISender sender, CancellationToken ct) =>
         (await sender.Send(new DeleteBoxCommand(company, code), ct)).ToNoContentResult();

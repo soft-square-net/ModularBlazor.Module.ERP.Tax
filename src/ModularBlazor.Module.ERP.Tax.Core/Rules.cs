@@ -63,6 +63,28 @@ public static class Rules
     /// <summary>The day of the following month a return is due: 1 to 31 (31 means the end of the month).</summary>
     public static int DueDay(int day) => day is >= 1 and <= 31 ? day : throw new DomainException("The due day is a day of the month, 1 to 31 (31 means the end of the month).");
 
+    /// <summary>The kinds of posted document the module keeps: invoice and credit note (sales), bill and debit note (purchases), receipt and payment (withholding).</summary>
+    public static string DocumentKind(string? kind) => (kind ?? "").Trim().ToLowerInvariant() switch
+    {
+        "invoice" => "invoice",
+        "credit-note" => "credit-note",
+        "bill" => "bill",
+        "debit-note" => "debit-note",
+        "receipt" => "receipt",
+        "payment" => "payment",
+        _ => throw new DomainException("A document is an invoice, credit note, bill, debit note, receipt or payment.")
+    };
+
+    /// <summary>The role of a ledger account in the tax return: output or input VAT, withholding we owe, withholding we hold as a credit.</summary>
+    public static string AccountRole(string? role) => (role ?? "").Trim().ToLowerInvariant() switch
+    {
+        "output-vat" => "output-vat",
+        "input-vat" => "input-vat",
+        "withholding-payable" => "withholding-payable",
+        "withholding-receivable" => "withholding-receivable",
+        _ => throw new DomainException("A tax account is output-vat, input-vat, withholding-payable or withholding-receivable.")
+    };
+
     /// <summary>The side of a return a box is on: "sales" (output tax) or "purchases" (input tax).</summary>
     public static string Side(string? side) => (side ?? "").Trim().ToLowerInvariant() switch
     {

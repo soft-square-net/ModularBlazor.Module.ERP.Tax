@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using ModularBlazor.Module.ERP.Tax.Core;
 using ModularBlazor.Module.ERP.Tax.Core.BoxAggregate;
 using ModularBlazor.Module.ERP.Tax.Core.CompanyAggregate;
+using ModularBlazor.Module.ERP.Tax.Core.DocumentAggregate;
+using ModularBlazor.Module.ERP.Tax.Core.LedgerAggregate;
 using ModularBlazor.Module.ERP.Tax.Core.SettingsAggregate;
 using ModularBlazor.Module.ERP.Tax.Core.TaxCodeAggregate;
 
@@ -18,6 +20,79 @@ public sealed class CompanyCopyConfiguration : IEntityTypeConfiguration<CompanyC
         company.Property(c => c.NameAr).HasMaxLength(Rules.NameMaxLength);
         company.Property(c => c.BaseCurrency).HasMaxLength(3);
         company.HasIndex(c => new { c.TenantId, c.Code }).IsUnique();
+    }
+}
+
+public sealed class TaxDocumentConfiguration : IEntityTypeConfiguration<TaxDocument>
+{
+    public void Configure(EntityTypeBuilder<TaxDocument> doc)
+    {
+        doc.ToTable("tax_documents");
+        doc.Property(d => d.CompanyCode).HasMaxLength(Rules.CompanyCodeMaxLength);
+        doc.Property(d => d.Kind).HasMaxLength(20);
+        doc.Property(d => d.Number).HasMaxLength(60);
+        doc.Property(d => d.PartyCode).HasMaxLength(Rules.PartyCodeMaxLength);
+        doc.Property(d => d.PartyNameEn).HasMaxLength(Rules.NameMaxLength);
+        doc.Property(d => d.PartyNameAr).HasMaxLength(Rules.NameMaxLength);
+        doc.Property(d => d.PartyTaxNumber).HasMaxLength(TaxDocument.TaxNumberMaxLength);
+        doc.Property(d => d.EntryNumber).HasMaxLength(30);
+        doc.Property(d => d.WithholdingCode).HasMaxLength(Rules.PartyCodeMaxLength);
+        doc.Property(d => d.WithholdingRate).HasPrecision(7, 4);
+        doc.Property(d => d.WithholdingBase).HasPrecision(19, 4);
+        doc.Property(d => d.WithholdingAmount).HasPrecision(19, 4);
+        doc.HasIndex(d => new { d.TenantId, d.CompanyCode, d.Kind, d.Number }).IsUnique();
+        doc.HasIndex(d => new { d.TenantId, d.CompanyCode, d.Date });
+        doc.Ignore(d => d.Side);
+        doc.Ignore(d => d.TakesBack);
+        doc.Ignore(d => d.HasWithholding);
+        doc.OwnsMany(d => d.Lines, line =>
+        {
+            line.ToTable("tax_document_lines");
+            line.WithOwner().HasForeignKey("DocumentId");
+            line.HasKey(l => l.Id);
+            line.Property(l => l.TaxCode).HasMaxLength(Rules.PartyCodeMaxLength);
+            line.Property(l => l.Rate).HasPrecision(7, 4);
+            line.Property(l => l.Net).HasPrecision(19, 4);
+            line.Property(l => l.Tax).HasPrecision(19, 4);
+            line.HasIndex("DocumentId", nameof(TaxDocumentLine.LineNumber));
+        });
+        doc.Navigation(d => d.Lines).UsePropertyAccessMode(PropertyAccessMode.Field);
+    }
+}
+
+public sealed class LedgerBalanceConfiguration : IEntityTypeConfiguration<LedgerBalance>
+{
+    public void Configure(EntityTypeBuilder<LedgerBalance> balance)
+    {
+        balance.ToTable("ledger_balances");
+        balance.Property(b => b.CompanyCode).HasMaxLength(Rules.CompanyCodeMaxLength);
+        balance.Property(b => b.Account).HasMaxLength(Rules.PartyCodeMaxLength);
+        balance.Property(b => b.Debit).HasPrecision(19, 4);
+        balance.Property(b => b.Credit).HasPrecision(19, 4);
+        balance.HasIndex(b => new { b.TenantId, b.CompanyCode, b.Account, b.Year, b.Month }).IsUnique();
+    }
+}
+
+public sealed class PostedEntryMarkConfiguration : IEntityTypeConfiguration<PostedEntryMark>
+{
+    public void Configure(EntityTypeBuilder<PostedEntryMark> mark)
+    {
+        mark.ToTable("posted_entries");
+        mark.Property(m => m.CompanyCode).HasMaxLength(Rules.CompanyCodeMaxLength);
+        mark.Property(m => m.Number).HasMaxLength(60);
+        mark.HasIndex(m => new { m.TenantId, m.CompanyCode, m.Number }).IsUnique();
+    }
+}
+
+public sealed class ControlAccountConfiguration : IEntityTypeConfiguration<ControlAccount>
+{
+    public void Configure(EntityTypeBuilder<ControlAccount> account)
+    {
+        account.ToTable("control_accounts");
+        account.Property(a => a.CompanyCode).HasMaxLength(Rules.CompanyCodeMaxLength);
+        account.Property(a => a.Account).HasMaxLength(Rules.PartyCodeMaxLength);
+        account.Property(a => a.Role).HasMaxLength(30);
+        account.HasIndex(a => new { a.TenantId, a.CompanyCode, a.Account }).IsUnique();
     }
 }
 

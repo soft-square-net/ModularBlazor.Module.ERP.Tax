@@ -1,0 +1,160 @@
+@page "/erp-tax/accounts"
+@inherits TaxPageBase
+@using System.Globalization
+
+@* The ledger accounts that hold tax, and what was posted to them by month. Plain markup (a form and a table of numbers); the page header is MudTail's PageHeader. *@
+
+<PageHeader Title="@L["Tax accounts"]" />
+
+<div class="mud-container rp-page">
+  <header class="rp-header">
+    <form class="rp-toolbar" id="rp-filter" @onsubmit="LoadAsync" @onsubmit:preventDefault>
+      <label class="rp-field">@L["Company"]
+        <select id="rp-company" class="mud-input-slot" value="@_company" @onchange="ChooseCompany" disabled="@Busy">
+          @foreach (var c in _companies)
+          {
+            <option value="@c.CompanyCode">@($"{c.CompanyCode} - {Name(c.NameEn ?? "", c.NameAr ?? "")}")</option>
+          }
+        </select>
+      </label>
+      <label class="rp-field">@L["Year"]<input id="rp-year" class="mud-input-slot" type="number" min="2000" max="2100" dir="ltr" @bind="_year" /></label>
+      <button type="submit" id="rp-load" class="mud-button-root mud-button-outlined mud-button-primary mud-button-medium" disabled="@Busy">@L["Show"]</button>
+    </form>
+  </header>
+
+  @if (Error is not null)
+  {
+    <p class="mud-typography mud-typography-body2 rp-error" role="alert">@Error</p>
+  }
+
+  <section class="mud-paper mud-elevation-2 rp-card" id="rp-accounts-card">
+    <h2 class="mud-typography mud-typography-h6">@L["Accounts that hold tax"]</h2>
+    <p class="mud-typography mud-typography-body2 rp-muted">@L["Name the ledger accounts of output VAT, input VAT and withholding. Their totals are compared with the return."]</p>
+    <form id="rp-account-form" class="rp-toolbar" @onsubmit="SaveAsync" @onsubmit:preventDefault>
+      <label class="rp-field">@L["Account"]<input id="rp-a-account" class="mud-input-slot" dir="ltr" required maxlength="30" @bind="_account" /></label>
+      <label class="rp-field">@L["Role"]
+        <select id="rp-a-role" class="mud-input-slot" @bind="_role">
+          @foreach (var r in Roles)
+          {
+            <option value="@r">@RoleText(r)</option>
+          }
+        </select>
+      </label>
+      <button type="submit" id="rp-a-save" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" disabled="@(Busy || _company.Length == 0)">@L["Save"]</button>
+    </form>
+    <div class="rp-scroll">
+      <table class="rp-table" id="rp-accounts">
+        <thead><tr><th>@L["Account"]</th><th>@L["Role"]</th><th></th></tr></thead>
+        <tbody>
+          @foreach (var a in _accounts)
+          {
+            <tr data-account="@a.Account">
+              <td><bdi dir="ltr">@a.Account</bdi></td>
+              <td>@RoleText(a.Role)</td>
+              <td><button type="button" class="mud-button-root mud-button-text mud-button-error mud-button-small rp-delete" @onclick="() => DeleteAsync(a)" disabled="@Busy">@L["Delete"]</button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (_loaded && _accounts.Count == 0) { <p class="mud-typography mud-typography-body2 rp-muted" id="rp-empty">@L["No tax accounts yet."]</p> }
+  </section>
+
+  @if (_ledger is { Rows.Count: > 0 } ledger)
+  {
+    <section class="mud-paper mud-elevation-2 rp-card" id="rp-ledger-card">
+      <h2 class="mud-typography mud-typography-h6">@L["Posted to the tax accounts"] <bdi dir="ltr">@ledger.Year</bdi></h2>
+      <div class="rp-scroll">
+        <table class="rp-table" id="rp-ledger">
+          <thead>
+            <tr>
+              <th>@L["Account"]</th>
+              @for (var m = 1; m <= 12; m++) { <th class="rp-num"><bdi dir="ltr">@m</bdi></th> }
+              <th class="rp-num">@L["Debit"]</th><th class="rp-num">@L["Credit"]</th><th class="rp-num">@L["Balance"]</th>
+            </tr>
+          </thead>
+          <tbody>
+            @foreach (var row in ledger.Rows)
+            {
+              <tr data-account="@row.Account">
+                <td><bdi dir="ltr">@row.Account</bdi> (@RoleText(row.Role))</td>
+                @foreach (var month in row.Months) { <td class="rp-num"><bdi dir="ltr">@Money(month.Credit - month.Debit)</bdi></td> }
+                <td class="rp-num rp-total-debit"><bdi dir="ltr">@Money(row.TotalDebit)</bdi></td>
+                <td class="rp-num rp-total-credit"><bdi dir="ltr">@Money(row.TotalCredit)</bdi></td>
+                <td class="rp-num rp-total-balance"><bdi dir="ltr">@Money(row.TotalCredit - row.TotalDebit)</bdi></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="mud-typography mud-typography-body2 rp-muted">@L["The months show credit less debit."]</p>
+    </section>
+  }
+</div>
+
+@code {
+  private static readonly string[] Roles = ["output-vat", "input-vat", "withholding-payable", "withholding-receivable"];
+
+  private List<SettingsDto> _companies = [];
+  private List<ControlAccountDto> _accounts = [];
+  private LedgerDto? _ledger;
+  private string _company = "";
+  private int _year = DateTime.UtcNow.Year;
+  private string _account = "";
+  private string _role = "output-vat";
+  private bool _loaded;
+
+  private string RoleText(string role) => role switch
+  {
+    "output-vat" => L["Output VAT"],
+    "input-vat" => L["Input VAT"],
+    "withholding-payable" => L["Withholding we owe"],
+    _ => L["Withholding we hold"],
+  };
+
+  private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!firstRender) return;
+    await RunAsync(async () =>
+    {
+      _companies = [.. await Api.ListSettingsAsync()];
+      _company = _companies.FirstOrDefault()?.CompanyCode ?? "";
+    });
+    await LoadAsync();
+  }
+
+  private async Task ChooseCompany(ChangeEventArgs e)
+  {
+    _company = e.Value?.ToString() ?? "";
+    await LoadAsync();
+  }
+
+  private async Task LoadAsync()
+  {
+    _accounts = [];
+    _ledger = null;
+    _loaded = false;
+    if (_company.Length == 0) return;
+    await RunAsync(async () =>
+    {
+      _accounts = [.. await Api.ListControlAccountsAsync(_company)];
+      _ledger = await Api.GetLedgerAsync(_company, _year);
+    });
+    _loaded = Error is null;
+  }
+
+  private async Task SaveAsync()
+  {
+    if (!await RunAsync(() => Api.SetControlAccountAsync(_company, new SaveControlAccount { Input = new ControlAccountInput { Account = _account, Role = _role } }))) return;
+    _account = "";
+    await LoadAsync();
+  }
+
+  private async Task DeleteAsync(ControlAccountDto a)
+  {
+    if (!await RunAsync(() => Api.DeleteControlAccountAsync(_company, a.Account))) return;
+    await LoadAsync();
+  }
+}

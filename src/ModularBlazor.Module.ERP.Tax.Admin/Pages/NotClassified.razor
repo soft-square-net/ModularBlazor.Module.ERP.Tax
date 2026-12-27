@@ -1,0 +1,111 @@
+@page "/erp-tax/not-classified"
+@inherits TaxPageBase
+@using System.Globalization
+
+@* The tax lines of posted documents that the return cannot place. Plain markup (a filter form and a table); the page header is MudTail's PageHeader. *@
+
+<PageHeader Title="@L["Not classified"]" />
+
+<div class="mud-container rp-page">
+  <header class="rp-header">
+    <form class="rp-toolbar" id="rp-filter" @onsubmit="LoadAsync" @onsubmit:preventDefault>
+      <label class="rp-field">@L["Company"]
+        <select id="rp-company" class="mud-input-slot" value="@_company" @onchange="ChooseCompany" disabled="@Busy">
+          @foreach (var c in _companies)
+          {
+            <option value="@c.CompanyCode">@($"{c.CompanyCode} - {Name(c.NameEn ?? "", c.NameAr ?? "")}")</option>
+          }
+        </select>
+      </label>
+      <label class="rp-field">@L["From"]<input id="rp-from" class="mud-input-slot" type="date" dir="ltr" @bind="_from" /></label>
+      <label class="rp-field">@L["To"]<input id="rp-to" class="mud-input-slot" type="date" dir="ltr" @bind="_to" /></label>
+      <button type="submit" id="rp-load" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" disabled="@Busy">@L["Show"]</button>
+    </form>
+  </header>
+
+  @if (Error is not null)
+  {
+    <p class="mud-typography mud-typography-body2 rp-error" role="alert">@Error</p>
+  }
+
+  @if (_list is { } list)
+  {
+    <section class="mud-paper mud-elevation-2 rp-card" id="rp-list-card">
+      <p class="mud-typography mud-typography-body2" id="rp-count">@L["{0} lines", list.Total]@(list.Truncated ? " - " + L["the first {0} are shown", list.Items.Count] : "")</p>
+      @if (list.Total == 0)
+      {
+        <p class="mud-typography mud-typography-body2 rp-muted" id="rp-empty">@L["Every tax line has a place in the return."]</p>
+      }
+      else
+      {
+        <div class="rp-scroll">
+          <table class="rp-table" id="rp-lines">
+            <thead><tr><th>@L["Date"]</th><th>@L["Document"]</th><th class="rp-num">@L["Line"]</th><th>@L["Party"]</th><th>@L["Tax code"]</th><th class="rp-num">@L["Net"]</th><th class="rp-num">@L["Tax"]</th><th>@L["Why"]</th></tr></thead>
+            <tbody>
+              @foreach (var l in list.Items)
+              {
+                <tr data-doc="@l.Number" data-line="@l.LineNumber" data-reason="@l.Reason">
+                  <td><bdi dir="ltr">@l.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</bdi></td>
+                  <td>@KindText(l.Kind) <bdi dir="ltr">@l.Number</bdi></td>
+                  <td class="rp-num"><bdi dir="ltr">@l.LineNumber</bdi></td>
+                  <td>@l.PartyCode @(Name(l.PartyNameEn ?? "", l.PartyNameAr ?? "") is { Length: > 0 } n ? "- " + n : "")</td>
+                  <td><bdi dir="ltr">@(l.TaxCode ?? "-")</bdi></td>
+                  <td class="rp-num"><bdi dir="ltr">@l.Net.ToString("N2", CultureInfo.InvariantCulture)</bdi></td>
+                  <td class="rp-num"><bdi dir="ltr">@l.Tax.ToString("N2", CultureInfo.InvariantCulture)</bdi></td>
+                  <td>@ReasonText(l.Reason)</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</div>
+
+@code {
+  private List<SettingsDto> _companies = [];
+  private NotClassifiedListDto? _list;
+  private string _company = "";
+  private DateOnly? _from;
+  private DateOnly? _to;
+
+  private string KindText(string kind) => kind switch
+  {
+    "invoice" => L["Invoice"],
+    "credit-note" => L["Credit note"],
+    "bill" => L["Bill"],
+    _ => L["Debit note"],
+  };
+
+  private string ReasonText(string reason) => reason switch
+  {
+    "no-code" => L["The line has no tax code"],
+    "unknown-code" => L["The tax code is not known here"],
+    _ => L["No box of the layout holds the tax code"],
+  };
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!firstRender) return;
+    await RunAsync(async () =>
+    {
+      _companies = [.. await Api.ListSettingsAsync()];
+      _company = _companies.FirstOrDefault()?.CompanyCode ?? "";
+    });
+    await LoadAsync();
+  }
+
+  private async Task ChooseCompany(ChangeEventArgs e)
+  {
+    _company = e.Value?.ToString() ?? "";
+    await LoadAsync();
+  }
+
+  private async Task LoadAsync()
+  {
+    _list = null;
+    if (_company.Length == 0) return;
+    await RunAsync(async () => _list = await Api.ListNotClassifiedAsync(_company, _from, _to));
+  }
+}

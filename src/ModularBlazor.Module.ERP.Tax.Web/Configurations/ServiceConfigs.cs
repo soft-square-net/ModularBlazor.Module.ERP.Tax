@@ -5,6 +5,7 @@ using soft.square.net.WebApi.Contracts.Messaging;
 using ModularBlazor.Module.ERP.Tax.Infrastructure;
 using ModularBlazor.Module.ERP.Tax.UseCases;
 using ModularBlazor.Module.ERP.Tax.UseCases.Companies;
+using ModularBlazor.Module.ERP.Tax.UseCases.Documents;
 using ModularBlazor.Module.ERP.Tax.UseCases.TaxCodes;
 
 namespace ModularBlazor.Module.ERP.Tax.Web.Configurations;
@@ -21,6 +22,10 @@ public static class ServiceConfigs
         // Integration event handlers, by pattern; the same patterns are the manifest's Subscriptions.
         services.AddIntegrationHandler<CompanyChangedHandler>(TaxEvents.CompanyChanged);
         services.AddIntegrationHandler<TaxCodeChangedHandler>(TaxEvents.TaxCodeChanged);
+
+        services.AddIntegrationHandler<SalesPostedHandler>(TaxEvents.SalesPosted);
+        services.AddIntegrationHandler<TaxPostedHandler>(TaxEvents.TaxPosted);
+        services.AddIntegrationHandler<JournalPostedHandler>(TaxEvents.JournalPosted);
 
         services.AddMediatorSourceGen();
         return services;
