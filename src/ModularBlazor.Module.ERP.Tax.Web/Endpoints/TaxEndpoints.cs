@@ -1,6 +1,7 @@
 using ModularBlazor.Module.ERP.Tax.UseCases.Boxes;
 using ModularBlazor.Module.ERP.Tax.UseCases.Documents;
 using ModularBlazor.Module.ERP.Tax.UseCases.Ledger;
+using ModularBlazor.Module.ERP.Tax.UseCases.Returns;
 using ModularBlazor.Module.ERP.Tax.UseCases.Settings;
 using ModularBlazor.Module.ERP.Tax.UseCases.TaxCodes;
 
@@ -32,6 +33,9 @@ public static class TaxEndpoints
         group.MapPut("/control-accounts/{company}", SetControlAccountAsync).RequirePermission(TaxPermissions.SettingsWrite).WithName("Tax_SetControlAccount");
         group.MapDelete("/control-accounts/{company}/{account}", DeleteControlAccountAsync).RequirePermission(TaxPermissions.SettingsWrite).WithName("Tax_DeleteControlAccount");
         group.MapGet("/ledger/{company}", LedgerAsync).RequirePermission(TaxPermissions.DocumentsRead).WithName("Tax_GetLedger");
+        group.MapGet("/returns/{company}", ListReturnsAsync).RequirePermission(TaxPermissions.ReturnsRead).WithName("Tax_ListReturns");
+        group.MapGet("/returns/{company}/{year:int}/{period:int}", GetReturnAsync).RequirePermission(TaxPermissions.ReturnsRead).WithName("Tax_GetReturn");
+        group.MapGet("/returns/{company}/{year:int}/{period:int}/documents", ReturnDocumentsAsync).RequirePermission(TaxPermissions.ReturnsRead).WithName("Tax_ListReturnDocuments");
         group.MapGet("/not-classified/{company}", NotClassifiedAsync).RequirePermission(TaxPermissions.DocumentsRead).WithName("Tax_ListNotClassified");
     }
 
@@ -77,6 +81,17 @@ public static class TaxEndpoints
     /// <param name="to">Last document date (optional).</param>
     private static async Task<Results<Ok<NotClassifiedListDto>, ProblemHttpResult>> NotClassifiedAsync(string company, ISender sender, CancellationToken ct, DateOnly? from = null, DateOnly? to = null) =>
         (await sender.Send(new NotClassifiedQuery(company, from, to), ct)).ToOkResult();
+
+    /// <param name="year">The year whose periods are listed.</param>
+    private static async Task<Results<Ok<ReturnListDto>, ProblemHttpResult>> ListReturnsAsync(string company, int year, ISender sender, CancellationToken ct) =>
+        (await sender.Send(new ListReturnsQuery(company, year), ct)).ToOkResult();
+
+    private static async Task<Results<Ok<ReturnDto>, ProblemHttpResult>> GetReturnAsync(string company, int year, int period, ISender sender, CancellationToken ct) =>
+        (await sender.Send(new GetReturnQuery(company, year, period), ct)).ToOkResult();
+
+    /// <param name="box">Only the lines of this box (optional).</param>
+    private static async Task<Results<Ok<ReturnDocumentsDto>, ProblemHttpResult>> ReturnDocumentsAsync(string company, int year, int period, ISender sender, CancellationToken ct, string? box = null) =>
+        (await sender.Send(new ReturnDocumentsQuery(company, year, period, box), ct)).ToOkResult();
 
     private static async Task<Results<NoContent, ProblemHttpResult>> DeleteBoxAsync(string company, string code, ISender sender, CancellationToken ct) =>
         (await sender.Send(new DeleteBoxCommand(company, code), ct)).ToNoContentResult();

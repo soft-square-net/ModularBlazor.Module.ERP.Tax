@@ -3,7 +3,7 @@
   "info": {
     "title": "Tax",
     "description": "ERP tax returns: each company's VAT return settings (how often it files and the due day), its return layout (boxes made of tax codes) and the tax codes from MasterData. T1: the module, settings and layout.",
-    "version": "0.2.0"
+    "version": "0.3.0"
   },
   "servers": [
     {
@@ -477,6 +477,152 @@
         }
       }
     },
+    "/api/erp-tax/returns/{company}": {
+      "get": {
+        "tags": [
+          "Tax"
+        ],
+        "operationId": "Tax_ListReturns",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnListDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/erp-tax/returns/{company}/{year}/{period}": {
+      "get": {
+        "tags": [
+          "Tax"
+        ],
+        "operationId": "Tax_GetReturn",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "period",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/erp-tax/returns/{company}/{year}/{period}/documents": {
+      "get": {
+        "tags": [
+          "Tax"
+        ],
+        "operationId": "Tax_ListReturnDocuments",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "period",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "box",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnDocumentsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/erp-tax/not-classified/{company}": {
       "get": {
         "tags": [
@@ -738,6 +884,33 @@
           }
         }
       },
+      "LedgerCheckDto": {
+        "required": [
+          "outputLedger",
+          "inputLedger",
+          "outputDifference",
+          "inputDifference"
+        ],
+        "type": "object",
+        "properties": {
+          "outputLedger": {
+            "type": "number",
+            "format": "double"
+          },
+          "inputLedger": {
+            "type": "number",
+            "format": "double"
+          },
+          "outputDifference": {
+            "type": "number",
+            "format": "double"
+          },
+          "inputDifference": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "LedgerDto": {
         "required": [
           "companyCode",
@@ -922,6 +1095,366 @@
             "items": {
               "$ref": "#/components/schemas/NotClassifiedDto"
             }
+          }
+        }
+      },
+      "ReturnBoxDto": {
+        "required": [
+          "code",
+          "nameEn",
+          "nameAr",
+          "side",
+          "net",
+          "tax",
+          "documents",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "side": {
+            "type": "string"
+          },
+          "net": {
+            "type": "number",
+            "format": "double"
+          },
+          "tax": {
+            "type": "number",
+            "format": "double"
+          },
+          "documents": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lines": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ReturnDocumentDto": {
+        "required": [
+          "boxCode",
+          "kind",
+          "number",
+          "date",
+          "partyCode",
+          "partyNameEn",
+          "partyNameAr",
+          "partyTaxNumber",
+          "lineNumber",
+          "taxCode",
+          "net",
+          "tax"
+        ],
+        "type": "object",
+        "properties": {
+          "boxCode": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "partyCode": {
+            "type": "string"
+          },
+          "partyNameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "partyNameAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "partyTaxNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lineNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "taxCode": {
+            "type": "string"
+          },
+          "net": {
+            "type": "number",
+            "format": "double"
+          },
+          "tax": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "ReturnDocumentsDto": {
+        "required": [
+          "companyCode",
+          "year",
+          "period",
+          "boxCode",
+          "total",
+          "truncated",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "companyCode": {
+            "type": "string"
+          },
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "period": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "boxCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReturnDocumentDto"
+            }
+          }
+        }
+      },
+      "ReturnDto": {
+        "required": [
+          "companyCode",
+          "year",
+          "period",
+          "frequency",
+          "start",
+          "end",
+          "dueDate",
+          "hasLayout",
+          "boxes",
+          "output",
+          "input",
+          "result",
+          "carriedIn",
+          "payable",
+          "carriedOut",
+          "documents",
+          "notClassified",
+          "ledgerCheck"
+        ],
+        "type": "object",
+        "properties": {
+          "companyCode": {
+            "type": "string"
+          },
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "period": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "frequency": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string",
+            "format": "date"
+          },
+          "end": {
+            "type": "string",
+            "format": "date"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "hasLayout": {
+            "type": "boolean"
+          },
+          "boxes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReturnBoxDto"
+            }
+          },
+          "output": {
+            "type": "number",
+            "format": "double"
+          },
+          "input": {
+            "type": "number",
+            "format": "double"
+          },
+          "result": {
+            "type": "number",
+            "format": "double"
+          },
+          "carriedIn": {
+            "type": "number",
+            "format": "double"
+          },
+          "payable": {
+            "type": "number",
+            "format": "double"
+          },
+          "carriedOut": {
+            "type": "number",
+            "format": "double"
+          },
+          "documents": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "notClassified": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ledgerCheck": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LedgerCheckDto"
+              }
+            ]
+          }
+        }
+      },
+      "ReturnListDto": {
+        "required": [
+          "companyCode",
+          "year",
+          "frequency",
+          "dueDay",
+          "hasLayout",
+          "rows"
+        ],
+        "type": "object",
+        "properties": {
+          "companyCode": {
+            "type": "string"
+          },
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "frequency": {
+            "type": "string"
+          },
+          "dueDay": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasLayout": {
+            "type": "boolean"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReturnRowDto"
+            }
+          }
+        }
+      },
+      "ReturnRowDto": {
+        "required": [
+          "year",
+          "period",
+          "start",
+          "end",
+          "dueDate",
+          "documents",
+          "output",
+          "input",
+          "carriedIn",
+          "payable",
+          "carriedOut",
+          "notClassified"
+        ],
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "period": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "start": {
+            "type": "string",
+            "format": "date"
+          },
+          "end": {
+            "type": "string",
+            "format": "date"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "documents": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "output": {
+            "type": "number",
+            "format": "double"
+          },
+          "input": {
+            "type": "number",
+            "format": "double"
+          },
+          "carriedIn": {
+            "type": "number",
+            "format": "double"
+          },
+          "payable": {
+            "type": "number",
+            "format": "double"
+          },
+          "carriedOut": {
+            "type": "number",
+            "format": "double"
+          },
+          "notClassified": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

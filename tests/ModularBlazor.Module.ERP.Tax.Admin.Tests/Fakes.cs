@@ -92,6 +92,23 @@ public sealed class FakeApi : HttpMessageHandler
               { "companyCode": "HQ", "kind": "bill", "side": "purchases", "number": "B-9", "lineNumber": 2, "date": "2027-03-11", "partyCode": "S1", "partyNameEn": null, "partyNameAr": null,
                 "taxCode": "EXEMPT", "net": 50, "tax": 0, "reason": "no-box" } ] }
             """,
+        ["/api/erp-tax/returns/HQ"] = """
+            { "companyCode": "HQ", "year": 2027, "frequency": "monthly", "dueDay": 31, "hasLayout": true, "rows": [
+              { "year": 2027, "period": 3, "start": "2027-03-01", "end": "2027-03-31", "dueDate": "2027-04-30", "documents": 4, "output": 126, "input": 70, "carriedIn": 0, "payable": 56, "carriedOut": 0, "notClassified": 1 } ] }
+            """,
+        ["/api/erp-tax/returns/BR"] = """{ "companyCode": "BR", "year": 2027, "frequency": "monthly", "dueDay": 31, "hasLayout": false, "rows": [] }""",
+        ["/api/erp-tax/returns/HQ/2027/3"] = """
+            { "companyCode": "HQ", "year": 2027, "period": 3, "frequency": "monthly", "start": "2027-03-01", "end": "2027-03-31", "dueDate": "2027-04-30", "hasLayout": true,
+              "boxes": [ { "code": "S-STD", "nameEn": "Standard sales", "nameAr": "مبيعات", "side": "sales", "net": 900, "tax": 126, "documents": 2, "lines": 2 },
+                         { "code": "P-STD", "nameEn": "Standard purchases", "nameAr": "مشتريات", "side": "purchases", "net": 500, "tax": 70, "documents": 1, "lines": 1 } ],
+              "output": 126, "input": 70, "result": 56, "carriedIn": 0, "payable": 56, "carriedOut": 0, "documents": 4, "notClassified": 1,
+              "ledgerCheck": { "outputLedger": 136, "inputLedger": 70, "outputDifference": 10, "inputDifference": 0 } }
+            """,
+        ["/api/erp-tax/returns/HQ/2027/3/documents"] = """
+            { "companyCode": "HQ", "year": 2027, "period": 3, "boxCode": null, "total": 1, "truncated": false, "items": [
+              { "boxCode": "S-STD", "kind": "credit-note", "number": "C1", "date": "2027-03-20", "partyCode": "P1", "partyNameEn": "Party", "partyNameAr": "طرف", "partyTaxNumber": "555",
+                "lineNumber": 1, "taxCode": "VAT14", "net": -100, "tax": -14 } ] }
+            """,
         ["/api/erp-tax/not-classified/BR"] = """{ "companyCode": "BR", "total": 0, "truncated": false, "items": [] }""",
     };
 

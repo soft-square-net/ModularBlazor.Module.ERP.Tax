@@ -1,0 +1,220 @@
+@page "/erp-tax/returns"
+@inherits TaxPageBase
+@using System.Globalization
+
+@* VAT returns: the list of periods is MudTail's data table; the return itself (boxes, totals, ledger check, documents) is plain markup, as MudTail has no component for it. *@
+
+<PageHeader Title="@L["VAT returns"]" />
+
+<div class="mud-container rp-page">
+  <header class="rp-header">
+    <form class="rp-toolbar" id="rp-filter" @onsubmit="LoadAsync" @onsubmit:preventDefault>
+      <label class="rp-field">@L["Company"]
+        <select id="rp-company" class="mud-input-slot" value="@_company" @onchange="ChooseCompany" disabled="@Busy">
+          @foreach (var c in _companies)
+          {
+            <option value="@c.CompanyCode">@($"{c.CompanyCode} - {Name(c.NameEn ?? "", c.NameAr ?? "")}")</option>
+          }
+        </select>
+      </label>
+      <label class="rp-field">@L["Year"]<input id="rp-year" class="mud-input-slot" type="number" min="2000" max="2100" dir="ltr" @bind="_year" /></label>
+      <button type="submit" id="rp-load" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" disabled="@Busy">@L["Show"]</button>
+      <label class="rp-field">@L["Period"]<input id="rp-period" class="mud-input-slot" type="number" min="1" max="12" dir="ltr" @bind="_periodInput" /></label>
+      <button type="button" id="rp-open" class="mud-button-root mud-button-outlined mud-button-primary mud-button-medium" @onclick="() => OpenAsync(_periodInput.ToString(CultureInfo.InvariantCulture))" disabled="@(Busy || _company.Length == 0)">@L["Open the return"]</button>
+    </form>
+  </header>
+
+  @if (Error is not null)
+  {
+    <p class="mud-typography mud-typography-body2 rp-error" role="alert">@Error</p>
+  }
+
+  @if (_list is { HasLayout: false })
+  {
+    <p class="mud-typography mud-typography-body2 rp-muted" id="rp-no-layout">@L["This company has no return layout yet, so every figure is zero."] <a href="erp-tax/boxes">@L["Return layout"]</a></p>
+  }
+
+  <section class="mud-paper mud-elevation-2 rp-card" id="rp-returns-card">
+    <MudTailDataTable @ref="_table" Columns="Columns" OnRowClick="OpenAsync" EmptyText="@L["No periods."]" />
+    <div class="rp-toolbar"><span class="rp-muted" id="rp-count">@L["{0} periods", _count]</span></div>
+  </section>
+
+  @if (_return is { } r)
+  {
+    <section class="mud-paper mud-elevation-2 rp-card" id="rp-return-card">
+      <h2 class="mud-typography mud-typography-h6">@L["Return"] <bdi dir="ltr">@r.Start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) - @r.End.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</bdi></h2>
+      <dl class="rp-facts">
+        <div><dt>@L["Due date"]</dt><dd id="rp-due"><bdi dir="ltr">@r.DueDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</bdi></dd></div>
+        <div><dt>@L["Documents"]</dt><dd id="rp-documents"><bdi dir="ltr">@r.Documents</bdi></dd></div>
+        <div><dt>@L["Lines not classified"]</dt><dd id="rp-not-classified"><bdi dir="ltr">@r.NotClassified</bdi> @if (r.NotClassified > 0) { <a href="erp-tax/not-classified">@L["Open"]</a> }</dd></div>
+      </dl>
+
+      <div class="rp-scroll">
+        <table class="rp-table" id="rp-boxes">
+          <thead><tr><th>@L["Box"]</th><th>@L["Side"]</th><th class="rp-num">@L["Net"]</th><th class="rp-num">@L["Tax"]</th><th class="rp-num">@L["Documents"]</th><th></th></tr></thead>
+          <tbody>
+            @foreach (var b in r.Boxes)
+            {
+              <tr data-box="@b.Code">
+                <td><bdi dir="ltr">@b.Code</bdi> - @Name(b.NameEn, b.NameAr)</td>
+                <td>@(b.Side == "sales" ? L["Sales"] : L["Purchases"])</td>
+                <td class="rp-num rp-box-net"><bdi dir="ltr">@Money(b.Net)</bdi></td>
+                <td class="rp-num rp-box-tax"><bdi dir="ltr">@Money(b.Tax)</bdi></td>
+                <td class="rp-num"><bdi dir="ltr">@b.Documents</bdi></td>
+                <td><button type="button" class="mud-button-root mud-button-text mud-button-primary mud-button-small rp-box-docs" @onclick="() => ShowDocumentsAsync(b.Code)" disabled="@Busy">@L["Documents"]</button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <dl class="rp-facts" id="rp-totals">
+        <div><dt>@L["Output tax"]</dt><dd id="rp-output"><bdi dir="ltr">@Money(r.Output)</bdi></dd></div>
+        <div><dt>@L["Input tax"]</dt><dd id="rp-input"><bdi dir="ltr">@Money(r.Input)</bdi></dd></div>
+        <div><dt>@L["Result"]</dt><dd id="rp-result"><bdi dir="ltr">@Money(r.Result)</bdi></dd></div>
+        <div><dt>@L["Carried in"]</dt><dd id="rp-carried-in"><bdi dir="ltr">@Money(r.CarriedIn)</bdi></dd></div>
+        <div><dt>@L["Payable"]</dt><dd id="rp-payable"><bdi dir="ltr">@Money(r.Payable)</bdi></dd></div>
+        <div><dt>@L["Carried forward"]</dt><dd id="rp-carried-out"><bdi dir="ltr">@Money(r.CarriedOut)</bdi></dd></div>
+      </dl>
+
+      <h3 class="mud-typography mud-typography-subtitle1">@L["Check against the ledger"]</h3>
+      @if (r.LedgerCheck is { } check)
+      {
+        <div class="rp-scroll">
+          <table class="rp-table" id="rp-ledger-check">
+            <thead><tr><th></th><th class="rp-num">@L["Return"]</th><th class="rp-num">@L["Ledger"]</th><th class="rp-num">@L["Difference"]</th></tr></thead>
+            <tbody>
+              <tr data-check="output"><td>@L["Output tax"]</td><td class="rp-num"><bdi dir="ltr">@Money(r.Output)</bdi></td><td class="rp-num"><bdi dir="ltr">@Money(check.OutputLedger)</bdi></td><td class="rp-num rp-diff"><bdi dir="ltr">@Money(check.OutputDifference)</bdi></td></tr>
+              <tr data-check="input"><td>@L["Input tax"]</td><td class="rp-num"><bdi dir="ltr">@Money(r.Input)</bdi></td><td class="rp-num"><bdi dir="ltr">@Money(check.InputLedger)</bdi></td><td class="rp-num rp-diff"><bdi dir="ltr">@Money(check.InputDifference)</bdi></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mud-typography mud-typography-body2 rp-muted">@L["A difference is shown, never forced: documents are placed by their own date, the ledger by the date of the entry."]</p>
+      }
+      else
+      {
+        <p class="mud-typography mud-typography-body2 rp-muted" id="rp-no-accounts">@L["No output or input VAT account is named for this company."] <a href="erp-tax/accounts">@L["Tax accounts"]</a></p>
+      }
+    </section>
+  }
+
+  @if (_documents is { } d)
+  {
+    <section class="mud-paper mud-elevation-2 rp-card" id="rp-docs-card">
+      <h2 class="mud-typography mud-typography-h6">@L["Documents"]@(d.BoxCode is null ? "" : " - " + d.BoxCode)</h2>
+      <p class="mud-typography mud-typography-body2 rp-muted" id="rp-docs-count">@L["{0} lines", d.Total]@(d.Truncated ? " - " + L["the first {0} are shown", d.Items.Count] : "")</p>
+      <div class="rp-scroll">
+        <table class="rp-table" id="rp-docs">
+          <thead><tr><th>@L["Date"]</th><th>@L["Document"]</th><th>@L["Party"]</th><th>@L["Tax number"]</th><th>@L["Tax code"]</th><th>@L["Box"]</th><th class="rp-num">@L["Net"]</th><th class="rp-num">@L["Tax"]</th></tr></thead>
+          <tbody>
+            @foreach (var x in d.Items)
+            {
+              <tr data-doc="@x.Number" data-line="@x.LineNumber">
+                <td><bdi dir="ltr">@x.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</bdi></td>
+                <td>@KindText(x.Kind) <bdi dir="ltr">@x.Number</bdi></td>
+                <td>@x.PartyCode @(Name(x.PartyNameEn ?? "", x.PartyNameAr ?? "") is { Length: > 0 } n ? "- " + n : "")</td>
+                <td><bdi dir="ltr">@(x.PartyTaxNumber ?? "-")</bdi></td>
+                <td><bdi dir="ltr">@x.TaxCode</bdi></td>
+                <td><bdi dir="ltr">@x.BoxCode</bdi></td>
+                <td class="rp-num"><bdi dir="ltr">@Money(x.Net)</bdi></td>
+                <td class="rp-num"><bdi dir="ltr">@Money(x.Tax)</bdi></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>
+
+@code {
+  private List<SettingsDto> _companies = [];
+  private ReturnListDto? _list;
+  private ReturnDto? _return;
+  private ReturnDocumentsDto? _documents;
+  private string _company = "";
+  private int _year = DateTime.UtcNow.Year;
+  private int _count;
+  private int _periodOpen;
+  private int _periodInput = 1;
+  private MudTailDataTable? _table;
+  private List<object>? _rows;
+
+  private IReadOnlyList<object> Columns =>
+  [
+    new { key = "period", title = L["Period"].Value, width = "90px" },
+    new { key = "range", title = L["Dates"].Value },
+    new { key = "due", title = L["Due date"].Value, width = "120px" },
+    new { key = "documents", title = L["Documents"].Value, width = "110px" },
+    new { key = "output", title = L["Output tax"].Value, width = "130px" },
+    new { key = "input", title = L["Input tax"].Value, width = "130px" },
+    new { key = "carriedIn", title = L["Carried in"].Value, width = "130px" },
+    new { key = "payable", title = L["Payable"].Value, width = "130px" },
+    new { key = "carriedOut", title = L["Carried forward"].Value, width = "130px" },
+    new { key = "notClassified", title = L["Lines not classified"].Value, width = "140px" },
+  ];
+
+  private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+  private static string Day(DateOnly d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+  private string KindText(string kind) => kind switch
+  {
+    "invoice" => L["Invoice"],
+    "credit-note" => L["Credit note"],
+    "bill" => L["Bill"],
+    _ => L["Debit note"],
+  };
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (firstRender)
+    {
+      await RunAsync(async () =>
+      {
+        _companies = [.. await Api.ListSettingsAsync()];
+        _company = _companies.FirstOrDefault()?.CompanyCode ?? "";
+      });
+      await LoadAsync();
+    }
+    if (_rows is { } rows && _table is not null)
+    {
+      _rows = null;
+      await _table.SetDataAsync(rows);
+    }
+  }
+
+  private async Task ChooseCompany(ChangeEventArgs e)
+  {
+    _company = e.Value?.ToString() ?? "";
+    await LoadAsync();
+  }
+
+  private async Task LoadAsync()
+  {
+    (_list, _return, _documents) = (null, null, null);
+    if (_company.Length == 0) return;
+    await RunAsync(async () =>
+    {
+      var list = await Api.ListReturnsAsync(_company, _year);
+      _list = list;
+      _count = list.Rows.Count;
+      _rows = [.. list.Rows.Select(p => (object)new
+      {
+        id = p.Period.ToString(CultureInfo.InvariantCulture), period = p.Period.ToString(CultureInfo.InvariantCulture), range = $"{Day(p.Start)} - {Day(p.End)}", due = Day(p.DueDate),
+        documents = p.Documents.ToString(CultureInfo.InvariantCulture), output = Money(p.Output), input = Money(p.Input), carriedIn = Money(p.CarriedIn),
+        payable = Money(p.Payable), carriedOut = Money(p.CarriedOut), notClassified = p.NotClassified.ToString(CultureInfo.InvariantCulture),
+      })];
+    });
+  }
+
+  private async Task OpenAsync(string period)
+  {
+    if (!int.TryParse(period, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number)) return;
+    _periodOpen = number;
+    _documents = null;
+    await RunAsync(async () => _return = await Api.GetReturnAsync(_company, _year, number));
+  }
+
+  private Task ShowDocumentsAsync(string? box) =>
+    RunAsync(async () => _documents = await Api.ListReturnDocumentsAsync(_company, _year, _periodOpen, box));
+}

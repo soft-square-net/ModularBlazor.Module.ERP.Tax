@@ -6,6 +6,7 @@ using ModularBlazor.Module.ERP.Tax.Infrastructure;
 using ModularBlazor.Module.ERP.Tax.UseCases;
 using ModularBlazor.Module.ERP.Tax.UseCases.Companies;
 using ModularBlazor.Module.ERP.Tax.UseCases.Documents;
+using ModularBlazor.Module.ERP.Tax.UseCases.Returns;
 using ModularBlazor.Module.ERP.Tax.UseCases.TaxCodes;
 
 namespace ModularBlazor.Module.ERP.Tax.Web.Configurations;
@@ -17,6 +18,7 @@ public static class ServiceConfigs
         services.Configure<TaxOptions>(settings.GetSection("Tax"));
         services.AddInfrastructureServices();
         services.AddScoped<CompanyDirectory>();
+        services.AddScoped<ReturnLoader>();
         services.TryAddSingleton(TimeProvider.System);
 
         // Integration event handlers, by pattern; the same patterns are the manifest's Subscriptions.

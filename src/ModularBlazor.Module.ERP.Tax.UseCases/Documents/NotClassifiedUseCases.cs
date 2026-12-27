@@ -1,6 +1,7 @@
 using ModularBlazor.Module.ERP.Tax.Core.BoxAggregate;
 using ModularBlazor.Module.ERP.Tax.Core.CompanyAggregate;
 using ModularBlazor.Module.ERP.Tax.Core.DocumentAggregate;
+using ModularBlazor.Module.ERP.Tax.Core.ReturnCalculation;
 using ModularBlazor.Module.ERP.Tax.Core.TaxCodeAggregate;
 using ModularBlazor.Module.ERP.Tax.UseCases.Companies;
 
@@ -39,18 +40,11 @@ public sealed class NotClassifiedHandler(
         foreach (var doc in docs.Where(d => d.Side is not null))
             foreach (var line in doc.Lines)
             {
-                var reason = Reason(doc.Side!, line.TaxCode, known, active);
+                var reason = NotClassifiedRules.Reason(doc.Side!, line.TaxCode, known, active);
                 if (reason is not null)
                     found.Add(new NotClassifiedDto(doc.CompanyCode, doc.Kind, doc.Side!, doc.Number, line.LineNumber, doc.Date, doc.PartyCode, doc.PartyNameEn, doc.PartyNameAr,
                         line.TaxCode, line.Net, line.Tax, reason));
             }
         return new NotClassifiedListDto(company.Value.Code, found.Count, found.Count > Limit, [.. found.Take(Limit)]);
-    }
-
-    private static string? Reason(string side, string? taxCode, Dictionary<string, string> known, List<ReturnBox> active)
-    {
-        if (taxCode is null) return "no-code";
-        if (!known.TryGetValue(taxCode, out var kind) || kind == TaxCodeCopy.Withholding) return "unknown-code";
-        return active.Count > 0 && !active.Any(b => b.Side == side && b.Has(taxCode)) ? "no-box" : null;
     }
 }
