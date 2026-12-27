@@ -4,6 +4,7 @@ using soft.square.net.WebApi.Data;
 using ModularBlazor.Module.ERP.Tax.Core.BoxAggregate;
 using ModularBlazor.Module.ERP.Tax.Core.CompanyAggregate;
 using ModularBlazor.Module.ERP.Tax.Core.DocumentAggregate;
+using ModularBlazor.Module.ERP.Tax.Core.FiledReturnAggregate;
 using ModularBlazor.Module.ERP.Tax.Core.SettingsAggregate;
 using ModularBlazor.Module.ERP.Tax.Core.TaxCodeAggregate;
 using ModularBlazor.Module.ERP.Tax.Infrastructure.Data;
@@ -42,7 +43,7 @@ public sealed class WithholdingTests(PostgreSqlDatabase database) : IClassFixtur
     private static CompanyScopes Scopes(params string[] scopes) => new(new TestAccess(scopes.Length == 0 ? [AccessScope.Tenant] : scopes));
 
     private static ReturnLoader Loader(TaxDbContext c, CompanyScopes? scopes = null) => new(new CompanyDirectory(new EfRepository<CompanyCopy>(c), new CompanyCopyTests.NoCompanies()),
-        scopes ?? Scopes(), new EfRepository<TaxSettings>(c), new EfRepository<ReturnBox>(c), new EfRepository<TaxDocument>(c), new EfRepository<TaxCodeCopy>(c));
+        scopes ?? Scopes(), new EfRepository<TaxSettings>(c), new EfRepository<ReturnBox>(c), new EfRepository<TaxDocument>(c), new EfRepository<TaxCodeCopy>(c), new EfRepository<FiledReturn>(c));
 
     [Fact]
     public async Task ThePeriodSummaryShowsWhatWeOweAndWhatWeHoldWithTheCodeNames()

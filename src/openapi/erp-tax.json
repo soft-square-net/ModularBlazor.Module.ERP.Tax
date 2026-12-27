@@ -2,8 +2,8 @@
   "openapi": "3.1.1",
   "info": {
     "title": "Tax",
-    "description": "ERP tax returns: each company's VAT return settings (how often it files and the due day), its return layout (boxes made of tax codes) and the tax codes from MasterData. T1: the module, settings and layout.",
-    "version": "0.4.0"
+    "description": "ERP tax returns: each company's VAT return settings (how often it files and the due day), its return layout (boxes made of tax codes) and the tax codes from MasterData. T1: the module, settings and layout. T2: the feed from Finance. T3: the VAT return for a period. T4: withholding summaries. T5: file and amend a return with a frozen snapshot, history, Excel, and the return-filed event for Reporting.",
+    "version": "0.5.0"
   },
   "servers": [
     {
@@ -550,6 +550,14 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
           }
         ],
         "responses": {
@@ -559,6 +567,242 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ReturnDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/erp-tax/returns/{company}/{year}/{period}/file": {
+      "post": {
+        "tags": [
+          "Tax"
+        ],
+        "operationId": "Tax_FileReturn",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "period",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FilingInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/erp-tax/returns/{company}/{year}/{period}/amend": {
+      "post": {
+        "tags": [
+          "Tax"
+        ],
+        "operationId": "Tax_AmendReturn",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "period",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AmendInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/erp-tax/returns/{company}/{year}/{period}/history": {
+      "get": {
+        "tags": [
+          "Tax"
+        ],
+        "operationId": "Tax_ReturnHistory",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "period",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnHistoryDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/erp-tax/returns/{company}/{year}/{period}/export": {
+      "get": {
+        "tags": [
+          "Tax"
+        ],
+        "operationId": "Tax_ExportReturn",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "period",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "arabic",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportDto"
                 }
               }
             }
@@ -606,6 +850,14 @@
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
             }
           }
         ],
@@ -840,6 +1092,21 @@
   },
   "components": {
     "schemas": {
+      "AmendInput": {
+        "required": [
+          "reference",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
       "BoxDto": {
         "required": [
           "id",
@@ -1052,6 +1319,33 @@
           }
         }
       },
+      "ExportDto": {
+        "required": [
+          "fileName",
+          "content"
+        ],
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string",
+            "format": "byte"
+          }
+        }
+      },
+      "FilingInput": {
+        "required": [
+          "reference"
+        ],
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string"
+          }
+        }
+      },
       "LedgerCheckDto": {
         "required": [
           "outputLedger",
@@ -1153,6 +1447,37 @@
           "totalCredit": {
             "type": "number",
             "format": "double"
+          }
+        }
+      },
+      "LiveFiguresDto": {
+        "required": [
+          "output",
+          "input",
+          "payable",
+          "carriedOut",
+          "differs"
+        ],
+        "type": "object",
+        "properties": {
+          "output": {
+            "type": "number",
+            "format": "double"
+          },
+          "input": {
+            "type": "number",
+            "format": "double"
+          },
+          "payable": {
+            "type": "number",
+            "format": "double"
+          },
+          "carriedOut": {
+            "type": "number",
+            "format": "double"
+          },
+          "differs": {
+            "type": "boolean"
           }
         }
       },
@@ -1388,6 +1713,33 @@
           }
         }
       },
+      "ReturnDifferenceDto": {
+        "required": [
+          "output",
+          "input",
+          "payable",
+          "carriedOut"
+        ],
+        "type": "object",
+        "properties": {
+          "output": {
+            "type": "number",
+            "format": "double"
+          },
+          "input": {
+            "type": "number",
+            "format": "double"
+          },
+          "payable": {
+            "type": "number",
+            "format": "double"
+          },
+          "carriedOut": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "ReturnDocumentDto": {
         "required": [
           "boxCode",
@@ -1464,7 +1816,8 @@
           "boxCode",
           "total",
           "truncated",
-          "items"
+          "items",
+          "revision"
         ],
         "type": "object",
         "properties": {
@@ -1497,6 +1850,10 @@
             "items": {
               "$ref": "#/components/schemas/ReturnDocumentDto"
             }
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -1519,7 +1876,15 @@
           "carriedOut",
           "documents",
           "notClassified",
-          "ledgerCheck"
+          "ledgerCheck",
+          "status",
+          "revision",
+          "reference",
+          "filedAt",
+          "filedBy",
+          "reason",
+          "live",
+          "difference"
         ],
         "type": "object",
         "properties": {
@@ -1599,6 +1964,86 @@
                 "$ref": "#/components/schemas/LedgerCheckDto"
               }
             ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "filedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "filedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "live": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LiveFiguresDto"
+              }
+            ]
+          },
+          "difference": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReturnDifferenceDto"
+              }
+            ]
+          }
+        }
+      },
+      "ReturnHistoryDto": {
+        "required": [
+          "companyCode",
+          "year",
+          "period",
+          "revisions"
+        ],
+        "type": "object",
+        "properties": {
+          "companyCode": {
+            "type": "string"
+          },
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "period": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "revisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevisionDto"
+            }
           }
         }
       },
@@ -1651,7 +2096,9 @@
           "carriedIn",
           "payable",
           "carriedOut",
-          "notClassified"
+          "notClassified",
+          "status",
+          "revision"
         ],
         "type": "object",
         "properties": {
@@ -1700,6 +2147,74 @@
             "format": "double"
           },
           "notClassified": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "status": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "RevisionDto": {
+        "required": [
+          "revision",
+          "status",
+          "reference",
+          "reason",
+          "filedAt",
+          "filedBy",
+          "output",
+          "input",
+          "payable",
+          "carriedOut",
+          "documents"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "status": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "filedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "filedBy": {
+            "type": "string"
+          },
+          "output": {
+            "type": "number",
+            "format": "double"
+          },
+          "input": {
+            "type": "number",
+            "format": "double"
+          },
+          "payable": {
+            "type": "number",
+            "format": "double"
+          },
+          "carriedOut": {
+            "type": "number",
+            "format": "double"
+          },
+          "documents": {
             "type": "integer",
             "format": "int32"
           }

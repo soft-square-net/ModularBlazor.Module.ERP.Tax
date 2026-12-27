@@ -4,6 +4,7 @@ using ModularBlazor.Module.ERP.Tax.Core;
 using ModularBlazor.Module.ERP.Tax.Core.BoxAggregate;
 using ModularBlazor.Module.ERP.Tax.Core.CompanyAggregate;
 using ModularBlazor.Module.ERP.Tax.Core.DocumentAggregate;
+using ModularBlazor.Module.ERP.Tax.Core.FiledReturnAggregate;
 using ModularBlazor.Module.ERP.Tax.Core.LedgerAggregate;
 using ModularBlazor.Module.ERP.Tax.Core.SettingsAggregate;
 using ModularBlazor.Module.ERP.Tax.Core.TaxCodeAggregate;
@@ -57,6 +58,36 @@ public sealed class TaxDocumentConfiguration : IEntityTypeConfiguration<TaxDocum
             line.HasIndex("DocumentId", nameof(TaxDocumentLine.LineNumber));
         });
         doc.Navigation(d => d.Lines).UsePropertyAccessMode(PropertyAccessMode.Field);
+    }
+}
+
+public sealed class FiledReturnConfiguration : IEntityTypeConfiguration<FiledReturn>
+{
+    public void Configure(EntityTypeBuilder<FiledReturn> filed)
+    {
+        filed.ToTable("filed_returns");
+        filed.Property(r => r.CompanyCode).HasMaxLength(Rules.CompanyCodeMaxLength);
+        filed.Property(r => r.Status).HasMaxLength(20);
+        filed.Property(r => r.Reference).HasMaxLength(FiledReturn.ReferenceMaxLength);
+        filed.Property(r => r.Reason).HasMaxLength(FiledReturn.ReasonMaxLength);
+        filed.Property(r => r.FiledBy).HasMaxLength(100);
+        filed.Property(r => r.Output).HasPrecision(19, 4);
+        filed.Property(r => r.Input).HasPrecision(19, 4);
+        filed.Property(r => r.CarriedIn).HasPrecision(19, 4);
+        filed.Property(r => r.Payable).HasPrecision(19, 4);
+        filed.Property(r => r.CarriedOut).HasPrecision(19, 4);
+        filed.HasIndex(r => new { r.TenantId, r.CompanyCode, r.Year, r.Period, r.Revision }).IsUnique();
+        filed.HasOne(r => r.Snapshot).WithOne().HasForeignKey<ReturnSnapshot>(s => s.FiledReturnId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public sealed class ReturnSnapshotConfiguration : IEntityTypeConfiguration<ReturnSnapshot>
+{
+    public void Configure(EntityTypeBuilder<ReturnSnapshot> snapshot)
+    {
+        snapshot.ToTable("filed_return_snapshots");
+        snapshot.HasKey(s => s.Id);
+        snapshot.Property(s => s.Json).IsRequired();
     }
 }
 

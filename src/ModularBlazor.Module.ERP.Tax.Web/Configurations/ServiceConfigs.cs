@@ -19,6 +19,8 @@ public static class ServiceConfigs
         services.AddInfrastructureServices();
         services.AddScoped<CompanyDirectory>();
         services.AddScoped<ReturnLoader>();
+        services.AddScoped<ReturnBuilder>();
+        services.AddScoped<ReturnFiler>();
         services.TryAddSingleton(TimeProvider.System);
 
         // Integration event handlers, by pattern; the same patterns are the manifest's Subscriptions.

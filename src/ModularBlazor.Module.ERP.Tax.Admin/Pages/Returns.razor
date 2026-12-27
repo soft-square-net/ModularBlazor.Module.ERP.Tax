@@ -8,7 +8,7 @@
 
 <div class="mud-container rp-page">
   <header class="rp-header">
-    <form class="rp-toolbar" id="rp-filter" @onsubmit="LoadAsync" @onsubmit:preventDefault>
+    <form class="rp-toolbar" id="rp-filter" @onsubmit="() => LoadAsync()" @onsubmit:preventDefault>
       <label class="rp-field">@L["Company"]
         <select id="rp-company" class="mud-input-slot" value="@_company" @onchange="ChooseCompany" disabled="@Busy">
           @foreach (var c in _companies)
@@ -44,6 +44,16 @@
     <section class="mud-paper mud-elevation-2 rp-card" id="rp-return-card">
       <h2 class="mud-typography mud-typography-h6">@L["Return"] <bdi dir="ltr">@r.Start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) - @r.End.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</bdi></h2>
       <dl class="rp-facts">
+        <div><dt>@L["Status"]</dt><dd id="rp-status" data-status="@r.Status">@StatusText(r.Status)@(r.Revision > 0 ? " " + L["revision {0}", r.Revision] : "")</dd></div>
+        @if (r.Reference is not null)
+        {
+          <div><dt>@L["Authority reference"]</dt><dd id="rp-reference-shown"><bdi dir="ltr">@r.Reference</bdi></dd></div>
+          <div><dt>@L["Filed"]</dt><dd id="rp-filed-at"><bdi dir="ltr">@r.FiledAt?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</bdi> @r.FiledBy</dd></div>
+        }
+        @if (r.Reason is not null)
+        {
+          <div><dt>@L["Reason"]</dt><dd id="rp-reason-shown">@r.Reason</dd></div>
+        }
         <div><dt>@L["Due date"]</dt><dd id="rp-due"><bdi dir="ltr">@r.DueDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</bdi></dd></div>
         <div><dt>@L["Documents"]</dt><dd id="rp-documents"><bdi dir="ltr">@r.Documents</bdi></dd></div>
         <div><dt>@L["Lines not classified"]</dt><dd id="rp-not-classified"><bdi dir="ltr">@r.NotClassified</bdi> @if (r.NotClassified > 0) { <a href="erp-tax/not-classified">@L["Open"]</a> }</dd></div>
@@ -76,6 +86,60 @@
         <div><dt>@L["Payable"]</dt><dd id="rp-payable"><bdi dir="ltr">@Money(r.Payable)</bdi></dd></div>
         <div><dt>@L["Carried forward"]</dt><dd id="rp-carried-out"><bdi dir="ltr">@Money(r.CarriedOut)</bdi></dd></div>
       </dl>
+
+      @if (r.Live is { Differs: true } live)
+      {
+        <p class="mud-typography mud-typography-body2 rp-error" id="rp-live-differs" role="status">@L["The documents now give different figures: output {0}, input {1}, payable {2}. An amendment may be due.", Money(live.Output), Money(live.Input), Money(live.Payable)]</p>
+      }
+      @if (r.Difference is { } diff)
+      {
+        <p class="mud-typography mud-typography-body2 rp-muted" id="rp-difference">@L["Against the first filing: output {0}, input {1}, payable {2}.", Money(diff.Output), Money(diff.Input), Money(diff.Payable)]</p>
+      }
+
+      <div class="rp-toolbar" id="rp-actions">
+        @if (r.Status == "draft")
+        {
+          <label class="rp-field">@L["Authority reference"]<input id="rp-reference" class="mud-input-slot" maxlength="60" dir="ltr" @bind="_reference" @bind:event="oninput" /></label>
+          <button type="button" id="rp-file" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" @onclick="FileAsync" disabled="@(Busy || string.IsNullOrWhiteSpace(_reference))">@L["File the return"]</button>
+        }
+        else if (_viewRevision is null)
+        {
+          <label class="rp-field">@L["Authority reference"]<input id="rp-reference" class="mud-input-slot" maxlength="60" dir="ltr" @bind="_reference" @bind:event="oninput" /></label>
+          <label class="rp-field">@L["Reason"]<input id="rp-reason" class="mud-input-slot" maxlength="1000" @bind="_reason" @bind:event="oninput" /></label>
+          <button type="button" id="rp-amend" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" @onclick="AmendAsync" disabled="@(Busy || string.IsNullOrWhiteSpace(_reference) || string.IsNullOrWhiteSpace(_reason))">@L["Amend the return"]</button>
+        }
+        <button type="button" id="rp-export" class="mud-button-root mud-button-outlined mud-button-primary mud-button-medium" @onclick="ExportAsync" disabled="@Busy">@L["Export to Excel"]</button>
+        @if (_file is not null)
+        {
+          <a id="rp-download" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" download="@_file.FileName"
+             href="@($"data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,{Convert.ToBase64String(_file.Content)}")">@string.Format(L["Download {0}"].Value, _file.FileName)</a>
+        }
+      </div>
+
+      @if (_history is { Revisions.Count: > 0 } history)
+      {
+        <h3 class="mud-typography mud-typography-subtitle1">@L["History"]</h3>
+        <div class="rp-scroll">
+          <table class="rp-table" id="rp-history">
+            <thead><tr><th>@L["Revision"]</th><th>@L["Filed"]</th><th>@L["Authority reference"]</th><th>@L["Reason"]</th><th class="rp-num">@L["Output tax"]</th><th class="rp-num">@L["Input tax"]</th><th class="rp-num">@L["Payable"]</th><th></th></tr></thead>
+            <tbody>
+              @foreach (var h in history.Revisions)
+              {
+                <tr data-revision="@h.Revision">
+                  <td><bdi dir="ltr">@h.Revision</bdi> @StatusText(h.Status)</td>
+                  <td><bdi dir="ltr">@h.FiledAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</bdi> @h.FiledBy</td>
+                  <td><bdi dir="ltr">@h.Reference</bdi></td>
+                  <td>@h.Reason</td>
+                  <td class="rp-num"><bdi dir="ltr">@Money(h.Output)</bdi></td>
+                  <td class="rp-num"><bdi dir="ltr">@Money(h.Input)</bdi></td>
+                  <td class="rp-num"><bdi dir="ltr">@Money(h.Payable)</bdi></td>
+                  <td><button type="button" class="mud-button-root mud-button-text mud-button-primary mud-button-small rp-show-revision" @onclick="() => ShowRevisionAsync(h.Revision)" disabled="@Busy">@L["Show"]</button></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
 
       <h3 class="mud-typography mud-typography-subtitle1">@L["Check against the ledger"]</h3>
       @if (r.LedgerCheck is { } check)
@@ -139,10 +203,23 @@
   private int _periodInput = 1;
   private MudTailDataTable? _table;
   private List<object>? _rows;
+  private ReturnHistoryDto? _history;
+  private ExportDto? _file;
+  private string _reference = "";
+  private string _reason = "";
+  private int? _viewRevision;
+
+  private string StatusText(string status) => status switch
+  {
+    "filed" => L["Filed"],
+    "amended" => L["Amended"],
+    _ => L["Draft"],
+  };
 
   private IReadOnlyList<object> Columns =>
   [
     new { key = "period", title = L["Period"].Value, width = "90px" },
+    new { key = "status", title = L["Status"].Value, width = "110px" },
     new { key = "range", title = L["Dates"].Value },
     new { key = "due", title = L["Due date"].Value, width = "120px" },
     new { key = "documents", title = L["Documents"].Value, width = "110px" },
@@ -189,9 +266,10 @@
     await LoadAsync();
   }
 
-  private async Task LoadAsync()
+  private async Task LoadAsync(bool keepReturn = false)
   {
-    (_list, _return, _documents) = (null, null, null);
+    _list = null;
+    if (!keepReturn) (_return, _documents, _history, _file) = (null, null, null, null);
     if (_company.Length == 0) return;
     await RunAsync(async () =>
     {
@@ -200,7 +278,7 @@
       _count = list.Rows.Count;
       _rows = [.. list.Rows.Select(p => (object)new
       {
-        id = p.Period.ToString(CultureInfo.InvariantCulture), period = p.Period.ToString(CultureInfo.InvariantCulture), range = $"{Day(p.Start)} - {Day(p.End)}", due = Day(p.DueDate),
+        id = p.Period.ToString(CultureInfo.InvariantCulture), status = StatusText(p.Status) + (p.Revision > 0 ? " " + p.Revision.ToString(CultureInfo.InvariantCulture) : ""), period = p.Period.ToString(CultureInfo.InvariantCulture), range = $"{Day(p.Start)} - {Day(p.End)}", due = Day(p.DueDate),
         documents = p.Documents.ToString(CultureInfo.InvariantCulture), output = Money(p.Output), input = Money(p.Input), carriedIn = Money(p.CarriedIn),
         payable = Money(p.Payable), carriedOut = Money(p.CarriedOut), notClassified = p.NotClassified.ToString(CultureInfo.InvariantCulture),
       })];
@@ -211,10 +289,51 @@
   {
     if (!int.TryParse(period, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number)) return;
     _periodOpen = number;
-    _documents = null;
-    await RunAsync(async () => _return = await Api.GetReturnAsync(_company, _year, number));
+    (_documents, _file, _history, _viewRevision) = (null, null, null, null);
+    (_reference, _reason) = ("", "");
+    await RunAsync(async () => await ShowAsync(null));
   }
 
+  /// <summary>The return (as filed, a given revision) and its history.</summary>
+  private async Task ShowAsync(int? revision)
+  {
+    _viewRevision = revision;
+    _return = await Api.GetReturnAsync(_company, _year, _periodOpen, revision);
+    _history = _return.Status == "draft" ? null : await Api.ReturnHistoryAsync(_company, _year, _periodOpen);
+  }
+
+  private async Task ShowRevisionAsync(int revision)
+  {
+    (_documents, _file) = (null, null);
+    var latest = _history?.Revisions.Max(h => h.Revision);
+    await RunAsync(async () => await ShowAsync(revision == latest ? null : revision));
+  }
+
+  private async Task FileAsync()
+  {
+    await RunAsync(async () =>
+    {
+      await Api.FileReturnAsync(_company, _year, _periodOpen, new FilingInput { Reference = _reference });
+      _reference = "";
+      await ShowAsync(null);
+    });
+    await LoadAsync(keepReturn: true);
+  }
+
+  private async Task AmendAsync()
+  {
+    await RunAsync(async () =>
+    {
+      await Api.AmendReturnAsync(_company, _year, _periodOpen, new AmendInput { Reference = _reference, Reason = _reason });
+      (_reference, _reason) = ("", "");
+      await ShowAsync(null);
+    });
+    await LoadAsync(keepReturn: true);
+  }
+
+  private Task ExportAsync() => RunAsync(async () =>
+    _file = await Api.ExportReturnAsync(_company, _year, _periodOpen, _viewRevision, CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar"));
+
   private Task ShowDocumentsAsync(string? box) =>
-    RunAsync(async () => _documents = await Api.ListReturnDocumentsAsync(_company, _year, _periodOpen, box));
+    RunAsync(async () => _documents = await Api.ListReturnDocumentsAsync(_company, _year, _periodOpen, box, _viewRevision));
 }

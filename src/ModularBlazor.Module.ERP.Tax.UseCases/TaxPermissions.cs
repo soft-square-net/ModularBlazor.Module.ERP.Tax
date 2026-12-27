@@ -10,6 +10,9 @@ public static class TaxPermissions
     public const string DocumentsRead = "erp-tax.documents.read";
     public const string ReturnsRead = "erp-tax.returns.read";
     public const string WithholdingRead = "erp-tax.withholding.read";
+    public const string ReturnsFile = "erp-tax.returns.file";
+    public const string ReturnsAmend = "erp-tax.returns.amend";
+    public const string ReturnsExport = "erp-tax.returns.export";
 
     public static IReadOnlyList<PermissionDefinition> All { get; } =
     [
@@ -20,6 +23,9 @@ public static class TaxPermissions
         new(BoxesWrite, "Make, change and delete the boxes of a company's VAT return layout, and start from the standard layout"),
         new(DocumentsRead, "View the tax lines taken from posted documents, the list of lines that are not classified and the totals of the tax accounts"),
         new(ReturnsRead, "View a company's VAT return for a period: its boxes, what is payable or carried forward, the documents behind each box and the check against the ledger"),
-        new(WithholdingRead, "View a company's withholding tax: what was withheld by code and period, the per-party lists for the certificates and the withholdings whose party has no tax number")
+        new(WithholdingRead, "View a company's withholding tax: what was withheld by code and period, the per-party lists for the certificates and the withholdings whose party has no tax number"),
+        new(ReturnsFile, "File a company's VAT return for a period: freeze its figures, layout and documents with the authority's reference"),
+        new(ReturnsAmend, "Amend a filed VAT return with a reason: a new revision, the earlier ones are kept"),
+        new(ReturnsExport, "Export a VAT return to Excel")
     ];
 }

@@ -209,6 +209,111 @@ namespace ModularBlazor.Module.ERP.Tax.Infrastructure.Data.Migrations.Oracle
                     b.ToTable("erp_tax_tax_documents", (string)null);
                 });
 
+            modelBuilder.Entity("ModularBlazor.Module.ERP.Tax.Core.FiledReturnAggregate.FiledReturn", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("NUMBER(10)");
+
+                    OraclePropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("CarriedIn")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("DECIMAL(19,4)");
+
+                    b.Property<decimal>("CarriedOut")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("DECIMAL(19,4)");
+
+                    b.Property<string>("CompanyCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("NVARCHAR2(20)");
+
+                    b.Property<int>("Documents")
+                        .HasColumnType("NUMBER(10)");
+
+                    b.Property<DateTimeOffset>("FiledAt")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE");
+
+                    b.Property<string>("FiledBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("NVARCHAR2(100)");
+
+                    b.Property<decimal>("Input")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("DECIMAL(19,4)");
+
+                    b.Property<decimal>("Output")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("DECIMAL(19,4)");
+
+                    b.Property<decimal>("Payable")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("DECIMAL(19,4)");
+
+                    b.Property<int>("Period")
+                        .HasColumnType("NUMBER(10)");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("NVARCHAR2(1000)");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("NVARCHAR2(60)");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("NUMBER(10)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("NVARCHAR2(20)");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("NVARCHAR2(64)");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("NUMBER(10)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "CompanyCode", "Year", "Period", "Revision")
+                        .IsUnique();
+
+                    b.ToTable("erp_tax_filed_returns", (string)null);
+                });
+
+            modelBuilder.Entity("ModularBlazor.Module.ERP.Tax.Core.FiledReturnAggregate.ReturnSnapshot", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("NUMBER(10)");
+
+                    OraclePropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("FiledReturnId")
+                        .HasColumnType("NUMBER(10)");
+
+                    b.Property<string>("Json")
+                        .IsRequired()
+                        .HasColumnType("NVARCHAR2(2000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FiledReturnId")
+                        .IsUnique();
+
+                    b.ToTable("erp_tax_filed_return_snapshots", (string)null);
+                });
+
             modelBuilder.Entity("ModularBlazor.Module.ERP.Tax.Core.LedgerAggregate.ControlAccount", b =>
                 {
                     b.Property<int>("Id")
@@ -558,6 +663,20 @@ namespace ModularBlazor.Module.ERP.Tax.Infrastructure.Data.Migrations.Oracle
                         });
 
                     b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("ModularBlazor.Module.ERP.Tax.Core.FiledReturnAggregate.ReturnSnapshot", b =>
+                {
+                    b.HasOne("ModularBlazor.Module.ERP.Tax.Core.FiledReturnAggregate.FiledReturn", null)
+                        .WithOne("Snapshot")
+                        .HasForeignKey("ModularBlazor.Module.ERP.Tax.Core.FiledReturnAggregate.ReturnSnapshot", "FiledReturnId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ModularBlazor.Module.ERP.Tax.Core.FiledReturnAggregate.FiledReturn", b =>
+                {
+                    b.Navigation("Snapshot");
                 });
 #pragma warning restore 612, 618
         }

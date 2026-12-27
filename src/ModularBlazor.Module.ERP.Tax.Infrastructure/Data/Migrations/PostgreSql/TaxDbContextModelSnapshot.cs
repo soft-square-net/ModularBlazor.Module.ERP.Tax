@@ -209,6 +209,111 @@ namespace ModularBlazor.Module.ERP.Tax.Infrastructure.Data.Migrations.PostgreSql
                     b.ToTable("tax_documents", "erp_tax");
                 });
 
+            modelBuilder.Entity("ModularBlazor.Module.ERP.Tax.Core.FiledReturnAggregate.FiledReturn", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("CarriedIn")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)");
+
+                    b.Property<decimal>("CarriedOut")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)");
+
+                    b.Property<string>("CompanyCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("Documents")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("FiledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FiledBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<decimal>("Input")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)");
+
+                    b.Property<decimal>("Output")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)");
+
+                    b.Property<decimal>("Payable")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)");
+
+                    b.Property<int>("Period")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "CompanyCode", "Year", "Period", "Revision")
+                        .IsUnique();
+
+                    b.ToTable("filed_returns", "erp_tax");
+                });
+
+            modelBuilder.Entity("ModularBlazor.Module.ERP.Tax.Core.FiledReturnAggregate.ReturnSnapshot", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("FiledReturnId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Json")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FiledReturnId")
+                        .IsUnique();
+
+                    b.ToTable("filed_return_snapshots", "erp_tax");
+                });
+
             modelBuilder.Entity("ModularBlazor.Module.ERP.Tax.Core.LedgerAggregate.ControlAccount", b =>
                 {
                     b.Property<int>("Id")
@@ -558,6 +663,20 @@ namespace ModularBlazor.Module.ERP.Tax.Infrastructure.Data.Migrations.PostgreSql
                         });
 
                     b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("ModularBlazor.Module.ERP.Tax.Core.FiledReturnAggregate.ReturnSnapshot", b =>
+                {
+                    b.HasOne("ModularBlazor.Module.ERP.Tax.Core.FiledReturnAggregate.FiledReturn", null)
+                        .WithOne("Snapshot")
+                        .HasForeignKey("ModularBlazor.Module.ERP.Tax.Core.FiledReturnAggregate.ReturnSnapshot", "FiledReturnId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ModularBlazor.Module.ERP.Tax.Core.FiledReturnAggregate.FiledReturn", b =>
+                {
+                    b.Navigation("Snapshot");
                 });
 #pragma warning restore 612, 618
         }

@@ -5,6 +5,7 @@ using soft.square.net.WebApi.Data;
 using ModularBlazor.Module.ERP.Tax.Core.BoxAggregate;
 using ModularBlazor.Module.ERP.Tax.Core.CompanyAggregate;
 using ModularBlazor.Module.ERP.Tax.Core.DocumentAggregate;
+using ModularBlazor.Module.ERP.Tax.Core.FiledReturnAggregate;
 using ModularBlazor.Module.ERP.Tax.Core.LedgerAggregate;
 using ModularBlazor.Module.ERP.Tax.Core.SettingsAggregate;
 using ModularBlazor.Module.ERP.Tax.Core.TaxCodeAggregate;
@@ -31,6 +32,7 @@ public sealed class TaxDbContext(DbContextOptions<TaxDbContext> options, ITenant
     public DbSet<LedgerBalance> LedgerBalances => Set<LedgerBalance>();
     public DbSet<PostedEntryMark> PostedEntries => Set<PostedEntryMark>();
     public DbSet<ControlAccount> ControlAccounts => Set<ControlAccount>();
+    public DbSet<FiledReturn> FiledReturns => Set<FiledReturn>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());

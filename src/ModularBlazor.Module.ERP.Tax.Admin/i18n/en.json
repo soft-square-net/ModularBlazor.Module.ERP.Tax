@@ -134,5 +134,18 @@
   "Payment": "Payment",
   "Receipt": "Receipt",
   "Withholdings without a tax number": "Withholdings without a tax number",
-  "Every party has a tax number.": "Every party has a tax number."
+  "Every party has a tax number.": "Every party has a tax number.",
+  "Authority reference": "Authority reference",
+  "Reason": "Reason",
+  "Draft": "Draft",
+  "Amended": "Amended",
+  "Revision": "Revision",
+  "revision {0}": "revision {0}",
+  "History": "History",
+  "File the return": "File the return",
+  "Amend the return": "Amend the return",
+  "Export to Excel": "Export to Excel",
+  "Download {0}": "Download {0}",
+  "The documents now give different figures: output {0}, input {1}, payable {2}. An amendment may be due.": "The documents now give different figures: output {0}, input {1}, payable {2}. An amendment may be due.",
+  "Against the first filing: output {0}, input {1}, payable {2}.": "Against the first filing: output {0}, input {1}, payable {2}."
 }

@@ -5,6 +5,7 @@ using soft.square.net.WebApi.Data;
 using ModularBlazor.Module.ERP.Tax.Core.BoxAggregate;
 using ModularBlazor.Module.ERP.Tax.Core.CompanyAggregate;
 using ModularBlazor.Module.ERP.Tax.Core.DocumentAggregate;
+using ModularBlazor.Module.ERP.Tax.Core.FiledReturnAggregate;
 using ModularBlazor.Module.ERP.Tax.Core.LedgerAggregate;
 using ModularBlazor.Module.ERP.Tax.Core.SettingsAggregate;
 using ModularBlazor.Module.ERP.Tax.Core.TaxCodeAggregate;
@@ -43,7 +44,7 @@ public sealed class ReturnTests(PostgreSqlDatabase database) : IClassFixture<Pos
     private static CompanyScopes Scopes(params string[] scopes) => new(new TestAccess(scopes.Length == 0 ? [AccessScope.Tenant] : scopes));
 
     private static ReturnLoader Loader(TaxDbContext c, CompanyScopes? scopes = null) => new(new CompanyDirectory(new EfRepository<CompanyCopy>(c), new CompanyCopyTests.NoCompanies()),
-        scopes ?? Scopes(), new EfRepository<TaxSettings>(c), new EfRepository<ReturnBox>(c), new EfRepository<TaxDocument>(c), new EfRepository<TaxCodeCopy>(c));
+        scopes ?? Scopes(), new EfRepository<TaxSettings>(c), new EfRepository<ReturnBox>(c), new EfRepository<TaxDocument>(c), new EfRepository<TaxCodeCopy>(c), new EfRepository<FiledReturn>(c));
 
     [Fact]
     public async Task TheListHasOneRowPerMonthWithTheCarryForwardChained()
@@ -92,7 +93,7 @@ public sealed class ReturnTests(PostgreSqlDatabase database) : IClassFixture<Pos
         c.Add(LedgerBalance.Create("HQ", "2301", 2027, 4, 0m, 999m));    // another month
         await c.SaveChangesAsync(Ct);
 
-        var r = await new GetReturnHandler(Loader(c), new EfRepository<ControlAccount>(c), new EfRepository<LedgerBalance>(c)).Handle(new GetReturnQuery("HQ", 2027, 3), Ct);
+        var r = await new GetReturnHandler(Loader(c), new ReturnBuilder(new EfRepository<ControlAccount>(c), new EfRepository<LedgerBalance>(c)), new EfRepository<FiledReturn>(c)).Handle(new GetReturnQuery("HQ", 2027, 3), Ct);
 
         r.IsSuccess.ShouldBeTrue();
         r.Value.Boxes.Select(b => (b.Code, b.Net, b.Tax, b.Documents)).ShouldBe([("S-STD", 900m, 126m, 2), ("P-STD", 500m, 70m, 1)]);
@@ -106,7 +107,7 @@ public sealed class ReturnTests(PostgreSqlDatabase database) : IClassFixture<Pos
     public async Task WithoutVatAccountsThereIsNoLedgerCheckAndABadPeriodOrYearIsRefused()
     {
         await using var c = await TenantAsync("ret4");
-        var handler = new GetReturnHandler(Loader(c), new EfRepository<ControlAccount>(c), new EfRepository<LedgerBalance>(c));
+        var handler = new GetReturnHandler(Loader(c), new ReturnBuilder(new EfRepository<ControlAccount>(c), new EfRepository<LedgerBalance>(c)), new EfRepository<FiledReturn>(c));
 
         (await handler.Handle(new GetReturnQuery("HQ", 2027, 4), Ct)).Value.LedgerCheck.ShouldBeNull();
         (await handler.Handle(new GetReturnQuery("HQ", 2027, 13), Ct)).Status.ShouldBe(ResultStatus.Invalid);
@@ -118,7 +119,7 @@ public sealed class ReturnTests(PostgreSqlDatabase database) : IClassFixture<Pos
     public async Task TheDocumentsBehindAReturnCarryTheirSignAndCanBeFilteredByBox()
     {
         await using var c = await TenantAsync("ret5");
-        var handler = new ReturnDocumentsHandler(Loader(c));
+        var handler = new ReturnDocumentsHandler(Loader(c), new EfRepository<FiledReturn>(c));
 
         var all = await handler.Handle(new ReturnDocumentsQuery("HQ", 2027, 3, null), Ct);
         var sales = await handler.Handle(new ReturnDocumentsQuery("HQ", 2027, 3, "s-std"), Ct);
@@ -136,7 +137,7 @@ public sealed class ReturnTests(PostgreSqlDatabase database) : IClassFixture<Pos
         var other = Loader(c, Scopes("company:BR"));
 
         (await new ListReturnsHandler(other).Handle(new ListReturnsQuery("HQ", 2027), Ct)).Status.ShouldBe(ResultStatus.Forbidden);
-        (await new ReturnDocumentsHandler(other).Handle(new ReturnDocumentsQuery("HQ", 2027, 3, null), Ct)).Status.ShouldBe(ResultStatus.Forbidden);
+        (await new ReturnDocumentsHandler(other, new EfRepository<FiledReturn>(c)).Handle(new ReturnDocumentsQuery("HQ", 2027, 3, null), Ct)).Status.ShouldBe(ResultStatus.Forbidden);
         (await new ListReturnsHandler(other).Handle(new ListReturnsQuery("BR", 2027), Ct)).IsSuccess.ShouldBeTrue();
     }
 }

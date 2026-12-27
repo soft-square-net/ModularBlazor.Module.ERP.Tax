@@ -36,6 +36,10 @@ public static class TaxEndpoints
         group.MapGet("/ledger/{company}", LedgerAsync).RequirePermission(TaxPermissions.DocumentsRead).WithName("Tax_GetLedger");
         group.MapGet("/returns/{company}", ListReturnsAsync).RequirePermission(TaxPermissions.ReturnsRead).WithName("Tax_ListReturns");
         group.MapGet("/returns/{company}/{year:int}/{period:int}", GetReturnAsync).RequirePermission(TaxPermissions.ReturnsRead).WithName("Tax_GetReturn");
+        group.MapPost("/returns/{company}/{year:int}/{period:int}/file", FileReturnAsync).RequirePermission(TaxPermissions.ReturnsFile).WithName("Tax_FileReturn");
+        group.MapPost("/returns/{company}/{year:int}/{period:int}/amend", AmendReturnAsync).RequirePermission(TaxPermissions.ReturnsAmend).WithName("Tax_AmendReturn");
+        group.MapGet("/returns/{company}/{year:int}/{period:int}/history", ReturnHistoryAsync).RequirePermission(TaxPermissions.ReturnsRead).WithName("Tax_ReturnHistory");
+        group.MapGet("/returns/{company}/{year:int}/{period:int}/export", ExportReturnAsync).RequirePermission(TaxPermissions.ReturnsExport).WithName("Tax_ExportReturn");
         group.MapGet("/returns/{company}/{year:int}/{period:int}/documents", ReturnDocumentsAsync).RequirePermission(TaxPermissions.ReturnsRead).WithName("Tax_ListReturnDocuments");
         group.MapGet("/withholding/{company}/{year:int}/{period:int}", GetWithholdingAsync).RequirePermission(TaxPermissions.WithholdingRead).WithName("Tax_GetWithholding");
         group.MapGet("/withholding/{company}/{year:int}/{period:int}/parties", WithholdingPartiesAsync).RequirePermission(TaxPermissions.WithholdingRead).WithName("Tax_ListWithholdingParties");
@@ -90,12 +94,27 @@ public static class TaxEndpoints
     private static async Task<Results<Ok<ReturnListDto>, ProblemHttpResult>> ListReturnsAsync(string company, int year, ISender sender, CancellationToken ct) =>
         (await sender.Send(new ListReturnsQuery(company, year), ct)).ToOkResult();
 
-    private static async Task<Results<Ok<ReturnDto>, ProblemHttpResult>> GetReturnAsync(string company, int year, int period, ISender sender, CancellationToken ct) =>
-        (await sender.Send(new GetReturnQuery(company, year, period), ct)).ToOkResult();
+    /// <param name="revision">A filed revision (the latest when left out).</param>
+    private static async Task<Results<Ok<ReturnDto>, ProblemHttpResult>> GetReturnAsync(string company, int year, int period, ISender sender, CancellationToken ct, int? revision = null) =>
+        (await sender.Send(new GetReturnQuery(company, year, period, revision), ct)).ToOkResult();
+
+    private static async Task<Results<Ok<ReturnDto>, ProblemHttpResult>> FileReturnAsync(string company, int year, int period, FilingInput b, ISender sender, CancellationToken ct) =>
+        (await sender.Send(new FileReturnCommand(company, year, period, b.Reference), ct)).ToOkResult();
+
+    private static async Task<Results<Ok<ReturnDto>, ProblemHttpResult>> AmendReturnAsync(string company, int year, int period, AmendInput b, ISender sender, CancellationToken ct) =>
+        (await sender.Send(new AmendReturnCommand(company, year, period, b.Reference, b.Reason), ct)).ToOkResult();
+
+    private static async Task<Results<Ok<ReturnHistoryDto>, ProblemHttpResult>> ReturnHistoryAsync(string company, int year, int period, ISender sender, CancellationToken ct) =>
+        (await sender.Send(new ReturnHistoryQuery(company, year, period), ct)).ToOkResult();
+
+    /// <param name="revision">A filed revision (the latest when left out).</param>
+    /// <param name="arabic">Headings in Arabic, right to left.</param>
+    private static async Task<Results<Ok<ExportDto>, ProblemHttpResult>> ExportReturnAsync(string company, int year, int period, ISender sender, CancellationToken ct, int? revision = null, bool arabic = false) =>
+        (await sender.Send(new ExportReturnQuery(company, year, period, revision, arabic), ct)).ToOkResult();
 
     /// <param name="box">Only the lines of this box (optional).</param>
-    private static async Task<Results<Ok<ReturnDocumentsDto>, ProblemHttpResult>> ReturnDocumentsAsync(string company, int year, int period, ISender sender, CancellationToken ct, string? box = null) =>
-        (await sender.Send(new ReturnDocumentsQuery(company, year, period, box), ct)).ToOkResult();
+    private static async Task<Results<Ok<ReturnDocumentsDto>, ProblemHttpResult>> ReturnDocumentsAsync(string company, int year, int period, ISender sender, CancellationToken ct, string? box = null, int? revision = null) =>
+        (await sender.Send(new ReturnDocumentsQuery(company, year, period, box, revision), ct)).ToOkResult();
 
     private static async Task<Results<Ok<WithholdingDto>, ProblemHttpResult>> GetWithholdingAsync(string company, int year, int period, ISender sender, CancellationToken ct) =>
         (await sender.Send(new GetWithholdingQuery(company, year, period), ct)).ToOkResult();

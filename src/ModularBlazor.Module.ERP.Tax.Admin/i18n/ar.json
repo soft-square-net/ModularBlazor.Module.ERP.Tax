@@ -134,5 +134,18 @@
   "Payment": "دفعة",
   "Receipt": "إيصال",
   "Withholdings without a tax number": "خصومات بلا رقم ضريبي للطرف",
-  "Every party has a tax number.": "لكل طرف رقم ضريبي."
+  "Every party has a tax number.": "لكل طرف رقم ضريبي.",
+  "Authority reference": "مرجع المصلحة",
+  "Reason": "السبب",
+  "Draft": "مسودة",
+  "Amended": "معدل",
+  "Revision": "النسخة",
+  "revision {0}": "النسخة {0}",
+  "History": "السجل",
+  "File the return": "تقديم الإقرار",
+  "Amend the return": "تعديل الإقرار",
+  "Export to Excel": "تصدير إلى Excel",
+  "Download {0}": "تنزيل {0}",
+  "The documents now give different figures: output {0}, input {1}, payable {2}. An amendment may be due.": "المستندات تعطي الآن أرقامًا مختلفة: المخرجات {0}، المدخلات {1}، المستحق {2}. قد يلزم تعديل الإقرار.",
+  "Against the first filing: output {0}, input {1}, payable {2}.": "مقارنة بالتقديم الأول: المخرجات {0}، المدخلات {1}، المستحق {2}."
 }

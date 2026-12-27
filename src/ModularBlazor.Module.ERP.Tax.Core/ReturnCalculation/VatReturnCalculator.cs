@@ -38,7 +38,8 @@ public static class VatReturnCalculator
 {
     /// <summary>Every period from the one of the company's first document up to (<paramref name="year"/>, <paramref name="number"/>), each carrying forward into the next. A period before any document is one period with nothing carried in.</summary>
     public static IReadOnlyList<PeriodFigures> Chain(
-        string frequency, int year, int number, IReadOnlyCollection<TaxDocument> documents, IReadOnlyCollection<ReturnBox> boxes, IReadOnlyDictionary<string, string> knownKinds)
+        string frequency, int year, int number, IReadOnlyCollection<TaxDocument> documents, IReadOnlyCollection<ReturnBox> boxes, IReadOnlyDictionary<string, string> knownKinds,
+        IReadOnlyDictionary<(int Year, int Number), decimal>? frozenCarriedOut = null)
     {
         var (_, targetEnd) = Periods.Range(frequency, year, number);
         var vat = documents.Where(d => d.Side is not null && d.Date <= targetEnd).ToList();
@@ -51,7 +52,8 @@ public static class VatReturnCalculator
         {
             var period = Figures(frequency, y, n, vat, active, knownKinds, carried);
             chain.Add(period);
-            carried = period.CarriedOut;
+            // A filed period passes on what it was filed with, whatever the documents say now.
+            carried = frozenCarriedOut is not null && frozenCarriedOut.TryGetValue((y, n), out var frozen) ? frozen : period.CarriedOut;
         }
         return chain;
     }
