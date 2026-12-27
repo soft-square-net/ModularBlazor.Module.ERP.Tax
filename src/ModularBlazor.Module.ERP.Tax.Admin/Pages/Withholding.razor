@@ -1,0 +1,200 @@
+@page "/erp-tax/withholding"
+@inherits TaxPageBase
+@using System.Globalization
+
+@* Withholding tax of a period: what we withheld (owed to the authority), what customers withheld from us (a credit), the per-party list for the certificates and the withholdings whose party has no tax number. Plain markup (tables and a filter form); the page header is MudTail's PageHeader. *@
+
+<PageHeader Title="@L["Withholding tax"]" />
+
+<div class="mud-container rp-page">
+  <header class="rp-header">
+    <form class="rp-toolbar" id="rp-filter" @onsubmit="LoadAsync" @onsubmit:preventDefault>
+      <label class="rp-field">@L["Company"]
+        <select id="rp-company" class="mud-input-slot" value="@_company" @onchange="ChooseCompany" disabled="@Busy">
+          @foreach (var c in _companies)
+          {
+            <option value="@c.CompanyCode">@($"{c.CompanyCode} - {Name(c.NameEn ?? "", c.NameAr ?? "")}")</option>
+          }
+        </select>
+      </label>
+      <label class="rp-field">@L["Year"]<input id="rp-year" class="mud-input-slot" type="number" min="2000" max="2100" dir="ltr" @bind="_year" /></label>
+      <label class="rp-field">@L["Period"]<input id="rp-period" class="mud-input-slot" type="number" min="1" max="12" dir="ltr" @bind="_period" /></label>
+      <label class="rp-field">@L["Direction"]
+        <select id="rp-direction" class="mud-input-slot" @bind="_direction">
+          <option value="payable">@L["Withheld by us"]</option>
+          <option value="receivable">@L["Withheld from us"]</option>
+        </select>
+      </label>
+      <button type="submit" id="rp-load" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" disabled="@(Busy || _company.Length == 0)">@L["Show"]</button>
+    </form>
+  </header>
+
+  @if (Error is not null)
+  {
+    <p class="mud-typography mud-typography-body2 rp-error" role="alert">@Error</p>
+  }
+
+  @if (_summary is { } s)
+  {
+    <section class="mud-paper mud-elevation-2 rp-card" id="rp-summary-card">
+      <h2 class="mud-typography mud-typography-h6">@L["Period"] <bdi dir="ltr">@Day(s.Start) - @Day(s.End)</bdi></h2>
+      <dl class="rp-facts">
+        <div><dt>@L["Due date"]</dt><dd id="rp-due"><bdi dir="ltr">@Day(s.DueDate)</bdi></dd></div>
+        <div><dt>@L["Owed to the authority"]</dt><dd id="rp-payable-total"><bdi dir="ltr">@Money(s.PayableTotal)</bdi></dd></div>
+        <div><dt>@L["Credit we hold"]</dt><dd id="rp-receivable-total"><bdi dir="ltr">@Money(s.ReceivableTotal)</bdi></dd></div>
+        <div><dt>@L["Without a tax number"]</dt><dd id="rp-missing-count"><bdi dir="ltr">@s.MissingTaxNumbers</bdi></dd></div>
+      </dl>
+      <h3 class="mud-typography mud-typography-subtitle1">@L["Withheld by us"]</h3>
+      @Table("rp-payable", s.Payable)
+      <h3 class="mud-typography mud-typography-subtitle1">@L["Withheld from us"]</h3>
+      @Table("rp-receivable", s.Receivable)
+    </section>
+  }
+
+  @if (_parties is { } p)
+  {
+    <section class="mud-paper mud-elevation-2 rp-card" id="rp-parties-card">
+      <h2 class="mud-typography mud-typography-h6">@(p.Direction == "payable" ? L["Withheld by us"] : L["Withheld from us"]) - @L["by party"]</h2>
+      @if (p.Parties.Count == 0)
+      {
+        <p class="mud-typography mud-typography-body2 rp-muted" id="rp-parties-empty">@L["Nothing was withheld in this period."]</p>
+      }
+      else
+      {
+        <div class="rp-scroll">
+          <table class="rp-table" id="rp-parties">
+            <thead><tr><th>@L["Party"]</th><th>@L["Tax number"]</th><th>@L["Code"]</th><th class="rp-num">@L["Documents"]</th><th class="rp-num">@L["Base"]</th><th class="rp-num">@L["Withheld"]</th></tr></thead>
+            <tbody>
+              @foreach (var x in p.Parties)
+              {
+                <tr data-party="@x.PartyCode" data-code="@x.Code">
+                  <td>@x.PartyCode @(Name(x.PartyNameEn ?? "", x.PartyNameAr ?? "") is { Length: > 0 } n ? "- " + n : "")</td>
+                  <td class="rp-tax-number"><bdi dir="ltr">@(x.TaxNumber ?? "-")</bdi> @if (x.MissingTaxNumber) { <span class="rp-error rp-missing">@L["Missing"]</span> }</td>
+                  <td><bdi dir="ltr">@x.Code</bdi></td>
+                  <td class="rp-num"><bdi dir="ltr">@x.Documents</bdi></td>
+                  <td class="rp-num"><bdi dir="ltr">@Money(x.Base)</bdi></td>
+                  <td class="rp-num rp-amount"><bdi dir="ltr">@Money(x.Amount)</bdi></td>
+                </tr>
+              }
+            </tbody>
+            <tfoot><tr><th colspan="5">@L["Total"]</th><th class="rp-num" id="rp-parties-total"><bdi dir="ltr">@Money(p.Total)</bdi></th></tr></tfoot>
+          </table>
+        </div>
+        <h3 class="mud-typography mud-typography-subtitle1">@L["Documents"]</h3>
+        <div class="rp-scroll">
+          <table class="rp-table" id="rp-items">
+            <thead><tr><th>@L["Party"]</th><th>@L["Date"]</th><th>@L["Document"]</th><th class="rp-num">@L["Rate (%)"]</th><th class="rp-num">@L["Base"]</th><th class="rp-num">@L["Withheld"]</th></tr></thead>
+            <tbody>
+              @foreach (var x in p.Parties)
+                foreach (var item in x.Items)
+                {
+                  <tr data-doc="@item.Number">
+                    <td>@x.PartyCode</td>
+                    <td><bdi dir="ltr">@Day(item.Date)</bdi></td>
+                    <td>@(item.Kind == "payment" ? L["Payment"] : L["Receipt"]) <bdi dir="ltr">@item.Number</bdi></td>
+                    <td class="rp-num"><bdi dir="ltr">@item.Rate.ToString("0.##", CultureInfo.InvariantCulture)</bdi></td>
+                    <td class="rp-num"><bdi dir="ltr">@Money(item.Base)</bdi></td>
+                    <td class="rp-num"><bdi dir="ltr">@Money(item.Amount)</bdi></td>
+                  </tr>
+                }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+
+  @if (_missing is { } m)
+  {
+    <section class="mud-paper mud-elevation-2 rp-card" id="rp-missing-card">
+      <h2 class="mud-typography mud-typography-h6">@L["Withholdings without a tax number"]</h2>
+      @if (m.Total == 0)
+      {
+        <p class="mud-typography mud-typography-body2 rp-muted" id="rp-missing-empty">@L["Every party has a tax number."]</p>
+      }
+      else
+      {
+        <p class="mud-typography mud-typography-body2" id="rp-missing-total">@L["{0} lines", m.Total]@(m.Truncated ? " - " + L["the first {0} are shown", m.Items.Count] : "")</p>
+        <div class="rp-scroll">
+          <table class="rp-table" id="rp-missing">
+            <thead><tr><th>@L["Date"]</th><th>@L["Document"]</th><th>@L["Party"]</th><th>@L["Code"]</th><th class="rp-num">@L["Base"]</th><th class="rp-num">@L["Withheld"]</th></tr></thead>
+            <tbody>
+              @foreach (var x in m.Items)
+              {
+                <tr data-doc="@x.Number" data-direction="@x.Direction">
+                  <td><bdi dir="ltr">@Day(x.Date)</bdi></td>
+                  <td>@(x.Direction == "payable" ? L["Payment"] : L["Receipt"]) <bdi dir="ltr">@x.Number</bdi></td>
+                  <td>@x.PartyCode @(Name(x.PartyNameEn ?? "", x.PartyNameAr ?? "") is { Length: > 0 } n ? "- " + n : "")</td>
+                  <td><bdi dir="ltr">@x.Code</bdi></td>
+                  <td class="rp-num"><bdi dir="ltr">@Money(x.Base)</bdi></td>
+                  <td class="rp-num"><bdi dir="ltr">@Money(x.Amount)</bdi></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</div>
+
+@code {
+  private List<SettingsDto> _companies = [];
+  private WithholdingDto? _summary;
+  private WithholdingPartiesDto? _parties;
+  private MissingTaxNumbersDto? _missing;
+  private string _company = "";
+  private int _year = DateTime.UtcNow.Year;
+  private int _period = Math.Max(1, DateTime.UtcNow.Month - 1);
+  private string _direction = "payable";
+
+  private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+  private static string Day(DateOnly d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+  private RenderFragment Table(string id, IReadOnlyList<WithholdingCodeDto> rows) => @<div class="rp-scroll">
+    <table class="rp-table" id="@id">
+      <thead><tr><th>@L["Code"]</th><th>@L["Name"]</th><th class="rp-num">@L["Documents"]</th><th class="rp-num">@L["Base"]</th><th class="rp-num">@L["Withheld"]</th></tr></thead>
+      <tbody>
+        @foreach (var r in rows)
+        {
+          <tr data-code="@r.Code">
+            <td><bdi dir="ltr">@r.Code</bdi></td>
+            <td>@Name(r.NameEn, r.NameAr)</td>
+            <td class="rp-num"><bdi dir="ltr">@r.Documents</bdi></td>
+            <td class="rp-num"><bdi dir="ltr">@Money(r.Base)</bdi></td>
+            <td class="rp-num rp-amount"><bdi dir="ltr">@Money(r.Amount)</bdi></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>;
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!firstRender) return;
+    await RunAsync(async () =>
+    {
+      _companies = [.. await Api.ListSettingsAsync()];
+      _company = _companies.FirstOrDefault()?.CompanyCode ?? "";
+    });
+  }
+
+  private void ChooseCompany(ChangeEventArgs e)
+  {
+    _company = e.Value?.ToString() ?? "";
+    (_summary, _parties, _missing) = (null, null, null);
+  }
+
+  private async Task LoadAsync()
+  {
+    (_summary, _parties, _missing) = (null, null, null);
+    if (_company.Length == 0) return;
+    await RunAsync(async () =>
+    {
+      var summary = await Api.GetWithholdingAsync(_company, _year, _period);
+      _parties = await Api.ListWithholdingPartiesAsync(_company, _year, _period, _direction);
+      _missing = await Api.ListMissingTaxNumbersAsync(_company, summary.Start, summary.End);
+      _summary = summary;
+    });
+  }
+}

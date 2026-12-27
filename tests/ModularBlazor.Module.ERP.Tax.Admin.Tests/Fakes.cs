@@ -109,6 +109,22 @@ public sealed class FakeApi : HttpMessageHandler
               { "boxCode": "S-STD", "kind": "credit-note", "number": "C1", "date": "2027-03-20", "partyCode": "P1", "partyNameEn": "Party", "partyNameAr": "طرف", "partyTaxNumber": "555",
                 "lineNumber": 1, "taxCode": "VAT14", "net": -100, "tax": -14 } ] }
             """,
+        ["/api/erp-tax/withholding/HQ/2027/3"] = """
+            { "companyCode": "HQ", "year": 2027, "period": 3, "frequency": "monthly", "start": "2027-03-01", "end": "2027-03-31", "dueDate": "2027-04-30",
+              "payable": [ { "code": "WHT5", "nameEn": "Withholding 5%", "nameAr": "خصم 5%", "documents": 2, "base": 3000, "amount": 150 } ], "payableTotal": 150,
+              "receivable": [ { "code": "WHT5", "nameEn": "Withholding 5%", "nameAr": "خصم 5%", "documents": 1, "base": 800, "amount": 40 } ], "receivableTotal": 40, "missingTaxNumbers": 1 }
+            """,
+        ["/api/erp-tax/withholding/HQ/2027/3/parties"] = """
+            { "companyCode": "HQ", "year": 2027, "period": 3, "direction": "payable", "code": null, "total": 150, "parties": [
+              { "partyCode": "S1", "partyNameEn": "Supplier One", "partyNameAr": "المورد", "taxNumber": "111", "missingTaxNumber": false, "code": "WHT5", "documents": 1, "base": 1000, "amount": 50,
+                "items": [ { "kind": "payment", "number": "P1", "date": "2027-03-05", "rate": 5, "base": 1000, "amount": 50, "entryNumber": "JE-1" } ] },
+              { "partyCode": "S2", "partyNameEn": null, "partyNameAr": null, "taxNumber": null, "missingTaxNumber": true, "code": "WHT5", "documents": 1, "base": 2000, "amount": 100,
+                "items": [ { "kind": "payment", "number": "P2", "date": "2027-03-20", "rate": 5, "base": 2000, "amount": 100, "entryNumber": "JE-2" } ] } ] }
+            """,
+        ["/api/erp-tax/withholding/HQ/missing-tax-numbers"] = """
+            { "companyCode": "HQ", "total": 1, "truncated": false, "items": [
+              { "direction": "payable", "number": "P2", "date": "2027-03-20", "partyCode": "S2", "partyNameEn": null, "partyNameAr": null, "code": "WHT5", "base": 2000, "amount": 100 } ] }
+            """,
         ["/api/erp-tax/not-classified/BR"] = """{ "companyCode": "BR", "total": 0, "truncated": false, "items": [] }""",
     };
 

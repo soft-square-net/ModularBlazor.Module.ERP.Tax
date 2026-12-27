@@ -117,5 +117,22 @@
   "Period": "Period",
   "Dates": "Dates",
   "Tax number": "Tax number",
-  "Open the return": "Open the return"
+  "Open the return": "Open the return",
+  "Withholding tax": "Withholding tax",
+  "Direction": "Direction",
+  "Withheld by us": "Withheld by us",
+  "Withheld from us": "Withheld from us",
+  "Owed to the authority": "Owed to the authority",
+  "Credit we hold": "Credit we hold",
+  "Without a tax number": "Without a tax number",
+  "by party": "by party",
+  "Nothing was withheld in this period.": "Nothing was withheld in this period.",
+  "Base": "Base",
+  "Withheld": "Withheld",
+  "Missing": "Missing",
+  "Total": "Total",
+  "Payment": "Payment",
+  "Receipt": "Receipt",
+  "Withholdings without a tax number": "Withholdings without a tax number",
+  "Every party has a tax number.": "Every party has a tax number."
 }

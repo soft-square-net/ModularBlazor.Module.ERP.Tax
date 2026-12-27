@@ -8,7 +8,7 @@ public sealed class PermissionsAndEvents
     public void ThePermissionsAreUnderThePrefix()
     {
         TaxPermissions.All.Select(p => p.Name).ShouldBe(
-            ["erp-tax.read", "erp-tax.settings.read", "erp-tax.settings.write", "erp-tax.boxes.read", "erp-tax.boxes.write", "erp-tax.documents.read", "erp-tax.returns.read"]);
+            ["erp-tax.read", "erp-tax.settings.read", "erp-tax.settings.write", "erp-tax.boxes.read", "erp-tax.boxes.write", "erp-tax.documents.read", "erp-tax.returns.read", "erp-tax.withholding.read"]);
         TaxPermissions.All.ShouldAllBe(p => p.Name.StartsWith("erp-tax."));
     }
 

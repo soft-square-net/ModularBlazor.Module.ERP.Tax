@@ -32,25 +32,27 @@ public sealed record ReturnDocumentDto(
 
 public sealed record ReturnDocumentsDto(string CompanyCode, int Year, int Period, string? BoxCode, int Total, bool Truncated, IReadOnlyList<ReturnDocumentDto> Items);
 
-internal sealed record LoadedReturn(CompanyCopy Company, string Frequency, int DueDay, IReadOnlyList<ReturnBox> Boxes, IReadOnlyDictionary<string, string> KnownKinds, IReadOnlyList<TaxDocument> Documents);
+internal sealed record LoadedReturn(CompanyCopy Company, string Frequency, int DueDay, IReadOnlyList<ReturnBox> Boxes, IReadOnlyDictionary<string, string> KnownKinds, IReadOnlyList<TaxDocument> Documents,
+    IReadOnlyDictionary<string, (string En, string Ar)> CodeNames);
 
 /// <summary>What every return query needs: the company (and the caller's right to read its returns), its settings, layout, tax codes and documents up to the end of a year.</summary>
 public sealed class ReturnLoader(
     CompanyDirectory companies, CompanyScopes scopes, IReadRepository<TaxSettings> settings, IReadRepository<ReturnBox> boxes, IReadRepository<TaxDocument> documents,
     IReadRepository<TaxCodeCopy> codes)
 {
-    internal async Task<Result<LoadedReturn>> LoadAsync(string companyCode, int year, CancellationToken ct)
+    internal async Task<Result<LoadedReturn>> LoadAsync(string companyCode, int year, CancellationToken ct, string permission = TaxPermissions.ReturnsRead)
     {
         if (year is < 2000 or > 2100) return Result<LoadedReturn>.Invalid(new ValidationError("The year is a four digit year."));
         var company = await companies.FindAsync(companyCode, ct);
         if (!company.IsSuccess) return company.As<CompanyCopy, LoadedReturn>();
-        if (!await scopes.HoldsAsync(TaxPermissions.ReturnsRead, company.Value.Code, ct))
-            return Result<LoadedReturn>.Forbidden($"You have no access to the returns of {company.Value.Code}.");
+        if (!await scopes.HoldsAsync(permission, company.Value.Code, ct))
+            return Result<LoadedReturn>.Forbidden($"You have no access to the tax figures of {company.Value.Code}.");
         var setting = await settings.FirstOrDefaultAsync(new SettingsOfCompanySpec(company.Value.Code), ct);
         var layout = await boxes.ListAsync(new BoxesOfCompanySpec(company.Value.Code), ct);
-        var known = (await codes.ListAsync(new TaxCodesSpec(false), ct)).ToDictionary(c => c.Code, c => c.Kind);
+        var all = await codes.ListAsync(new TaxCodesSpec(false), ct);
+        var known = all.ToDictionary(c => c.Code, c => c.Kind);
         var docs = await documents.ListAsync(new TaxDocumentsSpec(company.Value.Code, null, new DateOnly(year, 12, 31)), ct);
-        return new LoadedReturn(company.Value, setting?.Frequency ?? TaxSettings.Monthly, setting?.DueDay ?? TaxSettings.DefaultDueDay, [.. layout], known, [.. docs]);
+        return new LoadedReturn(company.Value, setting?.Frequency ?? TaxSettings.Monthly, setting?.DueDay ?? TaxSettings.DefaultDueDay, [.. layout], known, [.. docs], all.ToDictionary(c => c.Code, c => (c.NameEn, c.NameAr)));
     }
 }
 

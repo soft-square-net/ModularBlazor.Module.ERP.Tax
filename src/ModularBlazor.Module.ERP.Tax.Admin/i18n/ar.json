@@ -117,5 +117,22 @@
   "Period": "الفترة",
   "Dates": "التواريخ",
   "Tax number": "الرقم الضريبي",
-  "Open the return": "فتح الإقرار"
+  "Open the return": "فتح الإقرار",
+  "Withholding tax": "ضريبة الخصم والإضافة",
+  "Direction": "الاتجاه",
+  "Withheld by us": "خصمناها نحن",
+  "Withheld from us": "خُصمت منا",
+  "Owed to the authority": "مستحقة للمصلحة",
+  "Credit we hold": "رصيد دائن لنا",
+  "Without a tax number": "بلا رقم ضريبي",
+  "by party": "حسب الطرف",
+  "Nothing was withheld in this period.": "لم يُخصم شيء في هذه الفترة.",
+  "Base": "الوعاء",
+  "Withheld": "المخصوم",
+  "Missing": "ناقص",
+  "Total": "الإجمالي",
+  "Payment": "دفعة",
+  "Receipt": "إيصال",
+  "Withholdings without a tax number": "خصومات بلا رقم ضريبي للطرف",
+  "Every party has a tax number.": "لكل طرف رقم ضريبي."
 }

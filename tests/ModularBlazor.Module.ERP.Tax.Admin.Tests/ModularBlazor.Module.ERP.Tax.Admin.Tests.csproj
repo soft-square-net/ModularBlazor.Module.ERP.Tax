@@ -33,6 +33,7 @@
     <None Include="..\..\src\ModularBlazor.Module.ERP.Tax.Admin\Pages\Dashboard.razor" Link="Dashboard.razor" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\src\ModularBlazor.Module.ERP.Tax.Admin\Pages\Settings.razor" Link="Settings.razor" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\src\ModularBlazor.Module.ERP.Tax.Admin\Pages\Boxes.razor" Link="Boxes.razor" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\ModularBlazor.Module.ERP.Tax.Admin\Pages\Withholding.razor" Link="Withholding.razor" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\src\ModularBlazor.Module.ERP.Tax.Admin\Pages\Returns.razor" Link="Returns.razor" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\src\ModularBlazor.Module.ERP.Tax.Admin\Pages\Accounts.razor" Link="Accounts.razor" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\src\ModularBlazor.Module.ERP.Tax.Admin\Pages\NotClassified.razor" Link="NotClassified.razor" CopyToOutputDirectory="PreserveNewest" />

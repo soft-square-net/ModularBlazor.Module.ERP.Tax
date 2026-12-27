@@ -3,7 +3,7 @@
   "info": {
     "title": "Tax",
     "description": "ERP tax returns: each company's VAT return settings (how often it files and the due day), its return layout (boxes made of tax codes) and the tax codes from MasterData. T1: the module, settings and layout.",
-    "version": "0.3.0"
+    "version": "0.4.0"
   },
   "servers": [
     {
@@ -623,6 +623,174 @@
         }
       }
     },
+    "/api/erp-tax/withholding/{company}/{year}/{period}": {
+      "get": {
+        "tags": [
+          "Tax"
+        ],
+        "operationId": "Tax_GetWithholding",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "period",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WithholdingDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/erp-tax/withholding/{company}/{year}/{period}/parties": {
+      "get": {
+        "tags": [
+          "Tax"
+        ],
+        "operationId": "Tax_ListWithholdingParties",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "period",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WithholdingPartiesDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/erp-tax/withholding/{company}/missing-tax-numbers": {
+      "get": {
+        "tags": [
+          "Tax"
+        ],
+        "operationId": "Tax_ListMissingTaxNumbers",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissingTaxNumbersDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/erp-tax/not-classified/{company}": {
       "get": {
         "tags": [
@@ -985,6 +1153,85 @@
           "totalCredit": {
             "type": "number",
             "format": "double"
+          }
+        }
+      },
+      "MissingTaxNumberDto": {
+        "required": [
+          "direction",
+          "number",
+          "date",
+          "partyCode",
+          "partyNameEn",
+          "partyNameAr",
+          "code",
+          "base",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "direction": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "partyCode": {
+            "type": "string"
+          },
+          "partyNameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "partyNameAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "base": {
+            "type": "number",
+            "format": "double"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "MissingTaxNumbersDto": {
+        "required": [
+          "companyCode",
+          "total",
+          "truncated",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "companyCode": {
+            "type": "string"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MissingTaxNumberDto"
+            }
           }
         }
       },
@@ -1579,6 +1826,257 @@
           },
           "isActive": {
             "type": "boolean"
+          }
+        }
+      },
+      "WithholdingCodeDto": {
+        "required": [
+          "code",
+          "nameEn",
+          "nameAr",
+          "documents",
+          "base",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "documents": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "base": {
+            "type": "number",
+            "format": "double"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "WithholdingDto": {
+        "required": [
+          "companyCode",
+          "year",
+          "period",
+          "frequency",
+          "start",
+          "end",
+          "dueDate",
+          "payable",
+          "payableTotal",
+          "receivable",
+          "receivableTotal",
+          "missingTaxNumbers"
+        ],
+        "type": "object",
+        "properties": {
+          "companyCode": {
+            "type": "string"
+          },
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "period": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "frequency": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string",
+            "format": "date"
+          },
+          "end": {
+            "type": "string",
+            "format": "date"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "payable": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WithholdingCodeDto"
+            }
+          },
+          "payableTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "receivable": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WithholdingCodeDto"
+            }
+          },
+          "receivableTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "missingTaxNumbers": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "WithholdingItemDto": {
+        "required": [
+          "kind",
+          "number",
+          "date",
+          "rate",
+          "base",
+          "amount",
+          "entryNumber"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "rate": {
+            "type": "number",
+            "format": "double"
+          },
+          "base": {
+            "type": "number",
+            "format": "double"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "entryNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "WithholdingPartiesDto": {
+        "required": [
+          "companyCode",
+          "year",
+          "period",
+          "direction",
+          "code",
+          "parties",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "companyCode": {
+            "type": "string"
+          },
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "period": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "direction": {
+            "type": "string"
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "parties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WithholdingPartyDto"
+            }
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "WithholdingPartyDto": {
+        "required": [
+          "partyCode",
+          "partyNameEn",
+          "partyNameAr",
+          "taxNumber",
+          "missingTaxNumber",
+          "code",
+          "documents",
+          "base",
+          "amount",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "partyCode": {
+            "type": "string"
+          },
+          "partyNameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "partyNameAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "taxNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "missingTaxNumber": {
+            "type": "boolean"
+          },
+          "code": {
+            "type": "string"
+          },
+          "documents": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "base": {
+            "type": "number",
+            "format": "double"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WithholdingItemDto"
+            }
           }
         }
       }
