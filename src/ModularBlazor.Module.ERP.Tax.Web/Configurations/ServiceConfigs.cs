@@ -1,0 +1,28 @@
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using soft.square.net.WebApi.Contracts.Messaging;
+using ModularBlazor.Module.ERP.Tax.Infrastructure;
+using ModularBlazor.Module.ERP.Tax.UseCases;
+using ModularBlazor.Module.ERP.Tax.UseCases.Companies;
+using ModularBlazor.Module.ERP.Tax.UseCases.TaxCodes;
+
+namespace ModularBlazor.Module.ERP.Tax.Web.Configurations;
+
+public static class ServiceConfigs
+{
+    public static IServiceCollection AddServiceConfigs(this IServiceCollection services, IConfiguration settings)
+    {
+        services.Configure<TaxOptions>(settings.GetSection("Tax"));
+        services.AddInfrastructureServices();
+        services.AddScoped<CompanyDirectory>();
+        services.TryAddSingleton(TimeProvider.System);
+
+        // Integration event handlers, by pattern; the same patterns are the manifest's Subscriptions.
+        services.AddIntegrationHandler<CompanyChangedHandler>(TaxEvents.CompanyChanged);
+        services.AddIntegrationHandler<TaxCodeChangedHandler>(TaxEvents.TaxCodeChanged);
+
+        services.AddMediatorSourceGen();
+        return services;
+    }
+}

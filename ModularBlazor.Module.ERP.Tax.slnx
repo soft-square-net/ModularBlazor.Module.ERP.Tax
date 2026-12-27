@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ModularBlazor.Module.ERP.Tax.Core/ModularBlazor.Module.ERP.Tax.Core.csproj" />
+    <Project Path="src/ModularBlazor.Module.ERP.Tax.UseCases/ModularBlazor.Module.ERP.Tax.UseCases.csproj" />
+    <Project Path="src/ModularBlazor.Module.ERP.Tax.Infrastructure/ModularBlazor.Module.ERP.Tax.Infrastructure.csproj" />
+    <Project Path="src/ModularBlazor.Module.ERP.Tax.Web/ModularBlazor.Module.ERP.Tax.Web.csproj" />
+    <Project Path="src/ModularBlazor.Module.ERP.Tax.Client/ModularBlazor.Module.ERP.Tax.Client.csproj" />
+    <Project Path="src/ModularBlazor.Module.ERP.Tax.Admin/ModularBlazor.Module.ERP.Tax.Admin.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ModularBlazor.Module.ERP.Tax.UnitTests/ModularBlazor.Module.ERP.Tax.UnitTests.csproj" />
+    <Project Path="tests/ModularBlazor.Module.ERP.Tax.IntegrationTests/ModularBlazor.Module.ERP.Tax.IntegrationTests.csproj" />
+    <Project Path="tests/ModularBlazor.Module.ERP.Tax.Admin.Tests/ModularBlazor.Module.ERP.Tax.Admin.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,95 @@
+@page "/erp-tax/settings"
+@inherits TaxPageBase
+
+@* How each company files its VAT return, and the tax codes from MasterData. Plain markup: a row with a choice and a number is a form, which MudTail has no component for. *@
+
+<PageHeader Title="@L["Tax settings"]" />
+
+<div class="mud-container rp-page">
+  @if (Error is not null)
+  {
+    <p class="mud-typography mud-typography-body2 rp-error" role="alert">@Error</p>
+  }
+
+  <section class="mud-paper mud-elevation-2 rp-card" id="rp-settings-card">
+    <h2 class="mud-typography mud-typography-h6">@L["How each company files"]</h2>
+    <p class="mud-typography mud-typography-body2 rp-muted">@L["The due day is a day of the month after the period; 31 means the end of that month."]</p>
+    <div class="rp-scroll">
+      <table class="rp-table" id="rp-settings">
+        <thead><tr><th>@L["Company"]</th><th>@L["Filed"]</th><th class="rp-num">@L["Due day"]</th><th></th></tr></thead>
+        <tbody>
+          @foreach (var row in _rows)
+          {
+            <tr data-company="@row.Dto.CompanyCode">
+              <td>@row.Dto.CompanyCode - @Name(row.Dto.NameEn ?? "", row.Dto.NameAr ?? "")</td>
+              <td>
+                <select class="mud-input-slot rp-frequency" @bind="row.Frequency">
+                  <option value="monthly">@L["Monthly"]</option>
+                  <option value="quarterly">@L["Quarterly"]</option>
+                </select>
+              </td>
+              <td class="rp-num"><input class="mud-input-slot rp-dueday" type="number" min="1" max="31" dir="ltr" @bind="row.DueDay" /></td>
+              <td>
+                <button type="button" class="mud-button-root mud-button-filled mud-button-primary mud-button-small rp-save" @onclick="() => SaveAsync(row)" disabled="@Busy">@L["Save"]</button>
+                @if (row.Dto.IsDefault) { <span class="rp-muted rp-default">@L["Default"]</span> }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="mud-paper mud-elevation-2 rp-card" id="rp-codes-card">
+    <h2 class="mud-typography mud-typography-h6">@L["Tax codes"]</h2>
+    <p class="mud-typography mud-typography-body2 rp-muted">@L["The tax codes come from MasterData; change them there."]</p>
+    <div class="rp-scroll">
+      <table class="rp-table" id="rp-codes">
+        <thead><tr><th>@L["Code"]</th><th>@L["Name"]</th><th>@L["Kind"]</th><th class="rp-num">@L["Rate (%)"]</th><th>@L["Status"]</th></tr></thead>
+        <tbody>
+          @foreach (var c in _codes)
+          {
+            <tr data-code="@c.Code">
+              <td><bdi dir="ltr">@c.Code</bdi></td>
+              <td>@Name(c.NameEn, c.NameAr)</td>
+              <td>@KindText(c.Kind)</td>
+              <td class="rp-num"><bdi dir="ltr">@c.Rate.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)</bdi></td>
+              <td>@(c.IsActive ? L["Active"] : L["Switched off"])</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+@code {
+  private sealed class Row(SettingsDto dto)
+  {
+    public SettingsDto Dto { get; set; } = dto;
+    public string Frequency { get; set; } = dto.Frequency;
+    public int DueDay { get; set; } = dto.DueDay;
+  }
+
+  private List<Row> _rows = [];
+  private List<TaxCodeDto> _codes = [];
+
+  private string KindText(string kind) => kind switch { "vat" => L["VAT"], "exempt" => L["Exempt"], _ => L["Withholding"] };
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!firstRender) return;
+    await RunAsync(async () =>
+    {
+      _rows = [.. (await Api.ListSettingsAsync()).Select(s => new Row(s))];
+      _codes = [.. await Api.ListTaxCodesAsync(false)];
+    });
+  }
+
+  private Task SaveAsync(Row row) => RunAsync(async () =>
+  {
+    var saved = await Api.SaveSettingsAsync(row.Dto.CompanyCode, new SaveSettings { Input = new SettingsInput { Frequency = row.Frequency, DueDay = row.DueDay, Version = row.Dto.IsDefault ? null : row.Dto.Version } });
+    row.Dto = saved;
+    (row.Frequency, row.DueDay) = (saved.Frequency, saved.DueDay);
+  });
+}

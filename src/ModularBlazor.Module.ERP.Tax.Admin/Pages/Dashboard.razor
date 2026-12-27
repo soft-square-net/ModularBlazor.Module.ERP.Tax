@@ -1,0 +1,46 @@
+@page "/erp-tax/dashboard"
+@inherits TaxPageBase
+@using System.Globalization
+
+@* The dashboard: counts of companies, tax codes and return layouts. The header is MudTail's PageHeader; the tiles are plain markup (MudTail has no tile component). *@
+
+<PageHeader Title="@L["Dashboard"]" />
+
+<div class="mud-container rp-page">
+  @if (Error is not null)
+  {
+    <p class="mud-typography mud-typography-body2 rp-error" role="alert">@Error</p>
+  }
+
+  @if (_dashboard is { } d)
+  {
+    <div class="rp-tiles" id="rp-tiles">
+      @foreach (var tile in d.Tiles)
+      {
+        <section class="mud-paper mud-elevation-2 rp-card" data-tile="@tile.Code">
+          <h3 class="mud-typography mud-typography-subtitle2">@Name(tile.TitleEn, tile.TitleAr)</h3>
+          <p class="mud-typography mud-typography-h5">@tile.Value</p>
+          @if (tile.DrillTo is { } drill) { <a href="@drill" class="rp-muted">@L["Open"]</a> }
+        </section>
+      }
+    </div>
+    <p class="mud-typography mud-typography-body2 rp-muted" id="rp-generated" dir="ltr">@L["Generated at"] @d.GeneratedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) UTC</p>
+    @if (d.Tiles.All(t => t.Value == "0"))
+    {
+      <section class="mud-paper mud-elevation-2 rp-card" id="rp-empty">
+        <h2 class="mud-typography mud-typography-h6">@L["Nothing set up yet"]</h2>
+        <p class="mud-typography mud-typography-body2 rp-muted">@L["Companies and tax codes arrive from MasterData. Then set how each company files and its return layout."]</p>
+      </section>
+    }
+  }
+</div>
+
+@code {
+  private DashboardDto? _dashboard;
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!firstRender) return;
+    await RunAsync(async () => _dashboard = await Api.GetDashboardAsync());
+  }
+}

@@ -1,0 +1,181 @@
+@page "/erp-tax/boxes"
+@inherits TaxPageBase
+
+@* A company's VAT return layout: its boxes and the tax codes each one sums. Plain markup (the table holds actions and a form with checkboxes, which MudTail's data table and form pieces do not cover). *@
+
+<PageHeader Title="@L["Return layout"]" />
+
+<div class="mud-container rp-page">
+  <header class="rp-header">
+    <form class="rp-toolbar" id="rp-filter" @onsubmit="LoadAsync" @onsubmit:preventDefault>
+      <label class="rp-field">@L["Company"]
+        <select id="rp-company" class="mud-input-slot" value="@_company" @onchange="ChooseCompany" disabled="@Busy">
+          @foreach (var c in _companies)
+          {
+            <option value="@c.CompanyCode">@($"{c.CompanyCode} - {Name(c.NameEn ?? "", c.NameAr ?? "")}")</option>
+          }
+        </select>
+      </label>
+      <button type="button" id="rp-new" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" @onclick="NewBox" disabled="@(Busy || _company.Length == 0)">@L["New box"]</button>
+      @if (_boxes.Count == 0 && _loaded)
+      {
+        <button type="button" id="rp-starter" class="mud-button-root mud-button-outlined mud-button-primary mud-button-medium" @onclick="StartAsync" disabled="@Busy">@L["Start from the standard layout"]</button>
+      }
+    </form>
+  </header>
+
+  @if (Error is not null)
+  {
+    <p class="mud-typography mud-typography-body2 rp-error" role="alert">@Error</p>
+  }
+
+  <section class="mud-paper mud-elevation-2 rp-card" id="rp-boxes-card">
+    <div class="rp-scroll">
+      <table class="rp-table" id="rp-boxes">
+        <thead><tr><th>@L["Code"]</th><th>@L["Name"]</th><th>@L["Side"]</th><th>@L["Tax codes"]</th><th>@L["Status"]</th><th></th></tr></thead>
+        <tbody>
+          @foreach (var b in _boxes)
+          {
+            <tr data-box="@b.Code">
+              <td><bdi dir="ltr">@b.Code</bdi></td>
+              <td>@Name(b.NameEn, b.NameAr)</td>
+              <td>@(b.Side == "sales" ? L["Sales"] : L["Purchases"])</td>
+              <td><bdi dir="ltr">@(b.TaxCodes.Count == 0 ? "-" : string.Join(", ", b.TaxCodes))</bdi></td>
+              <td>@(b.IsActive ? L["Active"] : L["Switched off"])</td>
+              <td class="rp-row-actions-cell">
+                <button type="button" class="mud-button-root mud-button-text mud-button-primary mud-button-small rp-edit" @onclick="() => Edit(b)" disabled="@Busy">@L["Edit"]</button>
+                <button type="button" class="mud-button-root mud-button-text mud-button-error mud-button-small rp-delete" @onclick="() => DeleteAsync(b)" disabled="@Busy">@L["Delete"]</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (_loaded && _boxes.Count == 0) { <p class="mud-typography mud-typography-body2 rp-muted" id="rp-empty">@L["No boxes yet."]</p> }
+  </section>
+
+  @if (_form is { } f)
+  {
+    <section class="mud-paper mud-elevation-2 rp-card" id="rp-box-form-card">
+      <h2 class="mud-typography mud-typography-h6">@(f.Code is null ? L["New box"] : L["Edit box"])</h2>
+      <form id="rp-box-form" @onsubmit="SaveAsync" @onsubmit:preventDefault>
+        <div class="rp-form">
+          <label class="rp-field">@L["Code"]<input id="rp-b-code" class="mud-input-slot" dir="ltr" required maxlength="20" disabled="@(f.Code is not null)" @bind="f.NewCode" /></label>
+          <label class="rp-field">@L["Name (English)"]<input id="rp-b-name-en" class="mud-input-slot" dir="ltr" maxlength="200" @bind="f.NameEn" /></label>
+          <label class="rp-field">@L["Name (Arabic)"]<input id="rp-b-name-ar" class="mud-input-slot" dir="rtl" maxlength="200" @bind="f.NameAr" /></label>
+          <label class="rp-field">@L["Side"]
+            <select id="rp-b-side" class="mud-input-slot" @bind="f.Side">
+              <option value="sales">@L["Sales"]</option>
+              <option value="purchases">@L["Purchases"]</option>
+            </select>
+          </label>
+          <label class="rp-field">@L["Order"]<input id="rp-b-order" class="mud-input-slot" type="number" min="0" max="9999" dir="ltr" @bind="f.SortOrder" /></label>
+          @if (f.Code is not null)
+          {
+            <label class="rp-field rp-check"><input id="rp-b-active" type="checkbox" @bind="f.IsActive" />@L["Active"]</label>
+          }
+        </div>
+        <h3 class="mud-typography mud-typography-subtitle1">@L["Tax codes in this box"]</h3>
+        <div class="rp-form" id="rp-b-codes">
+          @foreach (var c in _codes.Where(c => c.Kind != "withholding" && (c.IsActive || f.TaxCodes.Contains(c.Code))))
+          {
+            var taxCode = c.Code;
+            <label class="rp-field rp-check"><input type="checkbox" class="rp-b-code" data-code="@taxCode" checked="@f.TaxCodes.Contains(taxCode)" @onchange="e => Toggle(f, taxCode, (bool)(e.Value ?? false))" /><bdi dir="ltr">@taxCode</bdi> (@Name(c.NameEn, c.NameAr))</label>
+          }
+        </div>
+        <div class="rp-row-actions">
+          <button type="submit" id="rp-b-save" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" disabled="@Busy">@L["Save"]</button>
+          <button type="button" class="mud-button-root mud-button-text mud-button-surface mud-button-medium" @onclick="() => _form = null">@L["Cancel"]</button>
+        </div>
+      </form>
+    </section>
+  }
+</div>
+
+@code {
+  private sealed class BoxForm
+  {
+    public string? Code { get; set; }
+    public string NewCode { get; set; } = "";
+    public int Version { get; set; }
+    public string NameEn { get; set; } = "";
+    public string NameAr { get; set; } = "";
+    public string Side { get; set; } = "sales";
+    public int SortOrder { get; set; } = 10;
+    public bool IsActive { get; set; } = true;
+    public HashSet<string> TaxCodes { get; set; } = [];
+  }
+
+  private List<SettingsDto> _companies = [];
+  private List<TaxCodeDto> _codes = [];
+  private List<BoxDto> _boxes = [];
+  private string _company = "";
+  private bool _loaded;
+  private BoxForm? _form;
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!firstRender) return;
+    await RunAsync(async () =>
+    {
+      _companies = [.. await Api.ListSettingsAsync()];
+      _codes = [.. await Api.ListTaxCodesAsync(false)];
+      _company = _companies.FirstOrDefault()?.CompanyCode ?? "";
+    });
+    await LoadAsync();
+  }
+
+  private async Task ChooseCompany(ChangeEventArgs e)
+  {
+    _company = e.Value?.ToString() ?? "";
+    _form = null;
+    await LoadAsync();
+  }
+
+  private async Task LoadAsync()
+  {
+    _boxes = [];
+    _loaded = false;
+    if (_company.Length == 0) return;
+    await RunAsync(async () => _boxes = [.. await Api.ListBoxesAsync(_company)]);
+    _loaded = Error is null;
+  }
+
+  private void NewBox() => _form = new BoxForm();
+
+  private void Edit(BoxDto b) => _form = new BoxForm
+  {
+    Code = b.Code, NewCode = b.Code, Version = b.Version, NameEn = b.NameEn, NameAr = b.NameAr, Side = b.Side, SortOrder = b.SortOrder, IsActive = b.IsActive, TaxCodes = [.. b.TaxCodes]
+  };
+
+  private static void Toggle(BoxForm f, string code, bool on)
+  {
+    if (on) f.TaxCodes.Add(code); else f.TaxCodes.Remove(code);
+  }
+
+  private async Task SaveAsync()
+  {
+    if (_form is not { } f) return;
+    var input = new BoxInput { Code = f.NewCode, NameEn = f.NameEn, NameAr = f.NameAr, Side = f.Side, SortOrder = f.SortOrder, TaxCodes = [.. f.TaxCodes.OrderBy(c => c, StringComparer.Ordinal)], IsActive = f.IsActive };
+    var ok = await RunAsync(async () =>
+    {
+      if (f.Code is null) await Api.CreateBoxAsync(_company, new NewBox { Input = input });
+      else await Api.UpdateBoxAsync(_company, f.Code, new BoxEdit { Version = f.Version, Input = input });
+    });
+    if (!ok) return;
+    _form = null;
+    await LoadAsync();
+  }
+
+  private async Task DeleteAsync(BoxDto b)
+  {
+    if (!await RunAsync(() => Api.DeleteBoxAsync(_company, b.Code))) return;
+    await LoadAsync();
+  }
+
+  private async Task StartAsync()
+  {
+    if (!await RunAsync(async () => await Api.StartLayoutAsync(_company))) return;
+    await LoadAsync();
+  }
+}
