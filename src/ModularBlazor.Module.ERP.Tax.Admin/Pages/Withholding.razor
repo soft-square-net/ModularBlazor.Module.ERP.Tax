@@ -117,13 +117,13 @@
         <p class="mud-typography mud-typography-body2" id="rp-missing-total">@L["{0} lines", m.Total]@(m.Truncated ? " - " + L["the first {0} are shown", m.Items.Count] : "")</p>
         <div class="rp-scroll">
           <table class="rp-table" id="rp-missing">
-            <thead><tr><th>@L["Date"]</th><th>@L["Document"]</th><th>@L["Party"]</th><th>@L["Code"]</th><th class="rp-num">@L["Base"]</th><th class="rp-num">@L["Withheld"]</th></tr></thead>
+            <thead><tr><th>@L["Date"]</th><th>@L["Document"]</th><th>@L["Party"]</th><th>@L["Code"]</th><th class="rp-num">@L["Base"]</th><th class="rp-num">@L["Withheld or VAT"]</th></tr></thead>
             <tbody>
               @foreach (var x in m.Items)
               {
                 <tr data-doc="@x.Number" data-direction="@x.Direction">
                   <td><bdi dir="ltr">@Day(x.Date)</bdi></td>
-                  <td>@(x.Direction == "payable" ? L["Payment"] : L["Receipt"]) <bdi dir="ltr">@x.Number</bdi></td>
+                  <td>@(x.Direction == "payable" ? L["Payment"] : x.Direction == "expense" ? L["Expense"] : L["Receipt"]) <bdi dir="ltr">@x.Number</bdi></td>
                   <td>@x.PartyCode @(Name(x.PartyNameEn ?? "", x.PartyNameAr ?? "") is { Length: > 0 } n ? "- " + n : "")</td>
                   <td><bdi dir="ltr">@x.Code</bdi></td>
                   <td class="rp-num"><bdi dir="ltr">@Money(x.Base)</bdi></td>

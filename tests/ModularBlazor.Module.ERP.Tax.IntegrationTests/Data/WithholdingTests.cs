@@ -74,6 +74,24 @@ public sealed class WithholdingTests(PostgreSqlDatabase database) : IClassFixtur
     }
 
     [Fact]
+    public async Task TheMissingListAlsoHoldsExpensesWithoutASellerNumberAndTheExpenseDirectionShowsOnlyThem()
+    {
+        await using var c = await TenantAsync("wh9");
+        c.Add(TaxDocument.Create("HQ", "expense-claim", "EX-000001", new DateOnly(2027, 3, 12), "E-001", null, null, null, "JE-X", [new TaxDocumentLine(1, "VAT14", 14m, 100m, 14m), new TaxDocumentLine(2, null, 14m, 50m, 7m)]));
+        c.Add(TaxDocument.Create("HQ", "petty-cash", "CASH-1-0002", new DateOnly(2027, 3, 13), "E-001", null, null, "555", "JE-Y", [new TaxDocumentLine(1, "VAT14", 14m, 100m, 14m)]));
+        await c.SaveChangesAsync(Ct);
+        var missing = new MissingTaxNumbersHandler(Loader(c));
+
+        var all = (await missing.Handle(new MissingTaxNumbersQuery("HQ", null, null, null), Ct)).Value;
+        var only = (await missing.Handle(new MissingTaxNumbersQuery("HQ", null, null, "expense"), Ct)).Value;
+        var withheld = (await missing.Handle(new MissingTaxNumbersQuery("HQ", null, null, "payable"), Ct)).Value;
+
+        all.Items.Select(i => (i.Number, i.Direction)).ShouldBe([("EX-000001", "expense"), ("P2", "payable")]);
+        only.Items.ShouldHaveSingleItem().ShouldBe(new MissingTaxNumberDto("expense", "EX-000001", new DateOnly(2027, 3, 12), "E-001", null, null, "VAT14", 150m, 21m));
+        withheld.Items.Select(i => i.Number).ShouldBe(["P2"]);
+    }
+
+    [Fact]
     public async Task TheMissingListFiltersByDatesAndDirectionAndAPeriodOutOfRangeIsRefused()
     {
         await using var c = await TenantAsync("wh3");

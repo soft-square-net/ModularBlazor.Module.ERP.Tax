@@ -48,6 +48,13 @@ public static class WithholdingCalculator
             })];
     }
 
+    public const string Expense = "expense";
+
+    /// <summary>The expense claims and petty cash spends with reclaimed VAT whose seller has no tax number (the authority wants the seller's number for input tax). A document whose lines name different sellers has none, so it is listed.</summary>
+    public static IReadOnlyList<TaxDocument> MissingExpenseTaxNumber(IEnumerable<TaxDocument> docs, DateOnly? from, DateOnly? to) =>
+        [.. docs.Where(d => d.Kind is "expense-claim" or "petty-cash" && d.Lines.Sum(l => l.Tax) > 0 && (from is null || d.Date >= from) && (to is null || d.Date <= to)
+                && string.IsNullOrWhiteSpace(d.PartyTaxNumber)).OrderBy(d => d.Date).ThenBy(d => d.Number, StringComparer.Ordinal)];
+
     /// <summary>The withholding documents (either direction when <paramref name="kind"/> is null) whose party has no tax number: the authority's certificate cannot be made for them.</summary>
     public static IReadOnlyList<TaxDocument> MissingTaxNumber(IEnumerable<TaxDocument> docs, string? kind, DateOnly? from, DateOnly? to) =>
         [.. docs.Where(d => d.HasWithholding && d.Kind is "payment" or "receipt" && (kind is null || d.Kind == kind) && (from is null || d.Date >= from) && (to is null || d.Date <= to)

@@ -87,11 +87,16 @@ public sealed class MissingTaxNumbersHandler(ReturnLoader loader) : IQueryHandle
     public async ValueTask<Result<MissingTaxNumbersDto>> Handle(MissingTaxNumbersQuery query, CancellationToken ct)
     {
         if (query.From is { } f && query.To is { } t && f > t) return Result<MissingTaxNumbersDto>.Invalid(new ValidationError("The start date is after the end date."));
-        var kind = string.IsNullOrWhiteSpace(query.Direction) ? null : WithholdingCalculator.KindOf(query.Direction);
+        var onlyExpenses = string.Equals(query.Direction?.Trim(), WithholdingCalculator.Expense, StringComparison.OrdinalIgnoreCase);
+        var kind = string.IsNullOrWhiteSpace(query.Direction) || onlyExpenses ? null : WithholdingCalculator.KindOf(query.Direction);
         var loaded = await loader.LoadAsync(query.Company, 2100, ct, TaxPermissions.WithholdingRead);
         if (!loaded.IsSuccess) return loaded.As<LoadedReturn, MissingTaxNumbersDto>();
-        var found = WithholdingCalculator.MissingTaxNumber(loaded.Value.Documents, kind, query.From, query.To);
+        var withheld = onlyExpenses ? [] : WithholdingCalculator.MissingTaxNumber(loaded.Value.Documents, kind, query.From, query.To);
+        var spent = kind is null ? WithholdingCalculator.MissingExpenseTaxNumber(loaded.Value.Documents, query.From, query.To) : [];
+        var found = withheld.Concat(spent).OrderBy(d => d.Date).ThenBy(d => d.Number, StringComparer.Ordinal).ToList();
         return new MissingTaxNumbersDto(loaded.Value.Company.Code, found.Count, found.Count > Limit,
-            [.. found.Take(Limit).Select(d => new MissingTaxNumberDto(WithholdingCalculator.DirectionOf(d.Kind), d.Number, d.Date, d.PartyCode, d.PartyNameEn, d.PartyNameAr, d.WithholdingCode!, d.WithholdingBase, d.WithholdingAmount))]);
+            [.. found.Take(Limit).Select(d => d.HasWithholding
+                ? new MissingTaxNumberDto(WithholdingCalculator.DirectionOf(d.Kind), d.Number, d.Date, d.PartyCode, d.PartyNameEn, d.PartyNameAr, d.WithholdingCode!, d.WithholdingBase, d.WithholdingAmount)
+                : new MissingTaxNumberDto(WithholdingCalculator.Expense, d.Number, d.Date, d.PartyCode, d.PartyNameEn, d.PartyNameAr, d.Lines.Select(l => l.TaxCode).FirstOrDefault(c => c is not null) ?? "-", d.Lines.Sum(l => l.Net), d.Lines.Sum(l => l.Tax)))]);
     }
 }

@@ -55,6 +55,17 @@ public sealed class WithholdingCalculation
     }
 
     [Fact]
+    public void ExpensesWithVatAndNoSellerTaxNumberAreListedAndTheOthersAreNot()
+    {
+        TaxDocument Spend(string kind, string number, string? seller, decimal tax) =>
+            TaxDocument.Create("HQ", kind, number, new DateOnly(2027, 3, 12), "E-001", null, null, seller, null, [new TaxDocumentLine(1, "VAT14", 14m, 100m, tax)]);
+        TaxDocument[] docs = [Spend("expense-claim", "EX-1", null, 14m), Spend("expense-claim", "EX-2", "123", 14m), Spend("petty-cash", "CASH-1-0002", " ", 14m), Spend("expense-claim", "EX-3", null, 0m), .. Docs];
+
+        WithholdingCalculator.MissingExpenseTaxNumber(docs, null, null).Select(d => d.Number).ShouldBe(["CASH-1-0002", "EX-1"]);
+        WithholdingCalculator.MissingExpenseTaxNumber(docs, new DateOnly(2027, 4, 1), null).ShouldBeEmpty();
+    }
+
+    [Fact]
     public void WithholdingsWithoutAPartyTaxNumberAreListedByDate()
     {
         WithholdingCalculator.MissingTaxNumber(Docs, null, null, null).Select(d => d.Number).ShouldBe(["R1", "P3"]);

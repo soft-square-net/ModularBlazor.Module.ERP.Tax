@@ -126,7 +126,7 @@ public static class TaxEndpoints
 
     /// <param name="from">First document date (optional).</param>
     /// <param name="to">Last document date (optional).</param>
-    /// <param name="direction">"payable" or "receivable" (both when left out).</param>
+    /// <param name="direction">"payable", "receivable" or "expense" (expense claims and petty cash spends whose seller has no tax number); all of them when left out.</param>
     private static async Task<Results<Ok<MissingTaxNumbersDto>, ProblemHttpResult>> MissingTaxNumbersAsync(string company, ISender sender, CancellationToken ct, DateOnly? from = null, DateOnly? to = null, string? direction = null) =>
         (await sender.Send(new MissingTaxNumbersQuery(company, from, to, direction), ct)).ToOkResult();
 
