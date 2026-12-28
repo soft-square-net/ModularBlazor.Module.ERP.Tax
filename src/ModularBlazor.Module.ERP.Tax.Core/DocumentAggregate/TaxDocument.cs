@@ -50,8 +50,8 @@ public sealed class TaxDocument : AggregateRoot<int>, ITenantOwned
     public decimal WithholdingAmount { get; private set; }
     public IReadOnlyList<TaxDocumentLine> Lines => _lines;
 
-    /// <summary>"sales" for an invoice or credit note, "purchases" for a bill or debit note, null for a receipt or payment (their withholding has its own summary).</summary>
-    public string? Side => Kind switch { "invoice" or "credit-note" => "sales", "bill" or "debit-note" => "purchases", _ => null };
+    /// <summary>"sales" for an invoice or credit note, "purchases" for a bill, debit note, expense claim or petty cash spend, null for a receipt or payment (their withholding has its own summary).</summary>
+    public string? Side => Kind switch { "invoice" or "credit-note" => "sales", "bill" or "debit-note" or "expense-claim" or "petty-cash" => "purchases", _ => null };
 
     /// <summary>True for a credit note or debit note: its amounts take back.</summary>
     public bool TakesBack => Kind is "credit-note" or "debit-note";

@@ -27,6 +27,13 @@ public sealed record TaxPosted(
     string CompanyCode, string Kind, string Number, DateOnly Date, string PartyCode, string? PartyNameEn, string? PartyNameAr, string? PartyTaxNumber,
     string EntryNumber, IReadOnlyList<TaxPostedLine>? Lines, TaxPostedWithholding? Withholding);
 
+/// <summary>A line of an expense's reclaimed VAT: the category's tax code (null when none was set), the seller's tax number (null when unknown), the net and the tax.</summary>
+public sealed record ExpenseTaxLine(int LineNumber, string? TaxCode, string? CategoryCode, string? VendorTaxNumber, decimal Net, decimal Tax);
+
+/// <summary><c>erp-expenses.tax-posted.v1</c>: the reclaimed input VAT of a booked claim ("expense-claim") or petty cash spend ("petty-cash"). The payee is the employee.</summary>
+public sealed record ExpenseTaxPosted(string CompanyCode, string Kind, string Number, DateOnly Date, string PayeeCode, string Currency, string EntryNumber, int Version,
+    IReadOnlyList<ExpenseTaxLine>? Lines, bool? Replayed = null);
+
 public sealed record JournalPostedLine(string Account, decimal Debit, decimal Credit);
 
 /// <summary><c>erp-finance.journal-posted.v1</c>: a posted entry, a reversal too (its own number, the sides swapped).</summary>
@@ -70,6 +77,24 @@ public sealed class TaxPostedHandler(IRepository<TaxDocument> documents) : IInte
             if (e.Withholding is { } w) doc.Withhold(w.Code, w.Rate, w.Base, w.Amount);
             return doc;
         }, ct);
+    }
+}
+
+/// <summary>
+/// Keeps the input VAT of a booked expense claim or petty cash spend as a purchases document: each line is a tax line (the rate is worked out from the net and the tax, as Expenses sends
+/// none). The document's tax number is the seller's when every line that has one agrees, else none. A document already held is ignored, so a replay is harmless.
+/// </summary>
+public sealed class ExpenseTaxPostedHandler(IRepository<TaxDocument> documents) : IIntegrationEventHandler
+{
+    public async Task HandleAsync(IntegrationEnvelope envelope, CancellationToken ct)
+    {
+        var e = envelope.DataAs<ExpenseTaxPosted>();
+        if (e.Kind is not ("expense-claim" or "petty-cash")) return;
+        var lines = (e.Lines ?? []).OrderBy(l => l.LineNumber).ToList();
+        var numbers = lines.Select(l => l.VendorTaxNumber?.Trim()).Where(n => !string.IsNullOrEmpty(n)).Distinct().ToList();
+        await DocumentCopies.AddAsync(documents, e.CompanyCode, e.Kind, e.Number, () => TaxDocument.Create(e.CompanyCode, e.Kind, e.Number, e.Date, e.PayeeCode, null, null,
+            numbers.Count == 1 ? numbers[0] : null, e.EntryNumber,
+            lines.Select(l => new TaxDocumentLine(l.LineNumber, l.TaxCode, l.Net == 0 ? 0m : Math.Round(l.Tax / l.Net * 100m, 2), l.Net, l.Tax))), ct);
     }
 }
 

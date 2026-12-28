@@ -16,6 +16,6 @@ public sealed class PermissionsAndEvents
     public void TheCompanyTaxCodeAndFinanceEventsAreRead() =>
         TaxEvents.Subscriptions.ShouldBe([
             "erp-masterdata.company-changed.v1", "erp-masterdata.tax-code-changed.v1",
-            "erp-finance.sales-posted.v1", "erp-finance.tax-posted.v1", "erp-finance.journal-posted.v1"
+            "erp-finance.sales-posted.v1", "erp-finance.tax-posted.v1", "erp-expenses.tax-posted.v1", "erp-finance.journal-posted.v1"
         ]);
 }

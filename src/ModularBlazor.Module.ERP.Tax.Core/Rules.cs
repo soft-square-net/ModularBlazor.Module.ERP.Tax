@@ -63,7 +63,7 @@ public static class Rules
     /// <summary>The day of the following month a return is due: 1 to 31 (31 means the end of the month).</summary>
     public static int DueDay(int day) => day is >= 1 and <= 31 ? day : throw new DomainException("The due day is a day of the month, 1 to 31 (31 means the end of the month).");
 
-    /// <summary>The kinds of posted document the module keeps: invoice and credit note (sales), bill and debit note (purchases), receipt and payment (withholding).</summary>
+    /// <summary>The kinds of posted document the module keeps: invoice and credit note (sales), bill and debit note (purchases), receipt and payment (withholding), expense claim and petty cash spend (input VAT, purchases side).</summary>
     public static string DocumentKind(string? kind) => (kind ?? "").Trim().ToLowerInvariant() switch
     {
         "invoice" => "invoice",
@@ -72,7 +72,9 @@ public static class Rules
         "debit-note" => "debit-note",
         "receipt" => "receipt",
         "payment" => "payment",
-        _ => throw new DomainException("A document is an invoice, credit note, bill, debit note, receipt or payment.")
+        "expense-claim" => "expense-claim",
+        "petty-cash" => "petty-cash",
+        _ => throw new DomainException("A document is an invoice, credit note, bill, debit note, receipt, payment, expense claim or petty cash spend.")
     };
 
     /// <summary>The role of a ledger account in the tax return: output or input VAT, withholding we owe, withholding we hold as a credit.</summary>

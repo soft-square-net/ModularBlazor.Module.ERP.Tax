@@ -92,6 +92,32 @@ public sealed class DocumentFeedTests(PostgreSqlDatabase database) : IClassFixtu
         docs.Select(d => (d.Kind, d.Lines.Count, d.WithholdingCode, d.WithholdingAmount)).ShouldBe([("bill", 2, null, 0m), ("payment", 0, "WHT5", 50m)]);
     }
 
+    private static async Task ExpenseAsync(TaxDbContext c, ExpenseTaxPosted e)
+    {
+        await new ExpenseTaxPostedHandler(new EfRepository<TaxDocument>(c)).HandleAsync(Envelope(TaxEvents.ExpenseTaxPosted, e), Ct);
+        await c.SaveChangesAsync(Ct);
+    }
+
+    [Fact]
+    public async Task AnExpenseTaxEventKeepsAPurchasesDocumentOnceWithTheRateWorkedOut()
+    {
+        await using var context = database.For("feedexp");
+        var claim = new ExpenseTaxPosted("HQ", "expense-claim", "EX-000001", Day, "E-001", "EGP", "JE-9", 1,
+            [new ExpenseTaxLine(1, "VAT14", "TRAVEL", "100-200", 100m, 14m), new ExpenseTaxLine(2, null, "FUEL", "100-200", 50m, 7m)]);
+
+        await ExpenseAsync(context, claim);
+        await ExpenseAsync(context, claim with { Replayed = true });   // a replay
+        await ExpenseAsync(context, new ExpenseTaxPosted("HQ", "petty-cash", "CASH-1-0002", Day, "E-001", "EGP", "JE-10", 1,
+            [new ExpenseTaxLine(1, "VAT14", "TRAVEL", "111", 100m, 14m), new ExpenseTaxLine(2, "VAT14", "TRAVEL", "222", 100m, 14m)]));
+        await ExpenseAsync(context, new ExpenseTaxPosted("HQ", "journal", "X", Day, "E-001", "EGP", "JE-11", 1, [new ExpenseTaxLine(1, "VAT14", "TRAVEL", null, 1m, 0m)]));   // not a kind of this module
+
+        await using var read = database.For("feedexp");
+        var docs = await read.Documents.Include(d => d.Lines).OrderBy(d => d.Number).ToListAsync(Ct);
+        docs.Select(d => (d.Kind, d.Number, d.Side, d.PartyCode, d.PartyTaxNumber, d.EntryNumber)).ToArray()
+            .ShouldBe([("petty-cash", "CASH-1-0002", "purchases", "E-001", null, "JE-10"), ("expense-claim", "EX-000001", "purchases", "E-001", "100-200", "JE-9")]);
+        docs[1].Lines.Select(l => (l.LineNumber, l.TaxCode, l.Rate, l.Net, l.Tax)).ToArray().ShouldBe([(1, "VAT14", 14m, 100m, 14m), (2, null, 14m, 50m, 7m)]);
+    }
+
     [Fact]
     public async Task AJournalEventAddsToTheMonthTotalsOnceAndTwoLinesOfOneAccountAreSummed()
     {

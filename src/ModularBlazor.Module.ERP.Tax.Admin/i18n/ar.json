@@ -90,6 +90,8 @@
   "Invoice": "فاتورة",
   "Credit note": "إشعار دائن",
   "Bill": "فاتورة مورد",
+  "Expense claim": "مطالبة مصروفات",
+  "Petty cash spend": "مصروف نثرية",
   "Debit note": "إشعار مدين",
   "The line has no tax code": "السطر بلا كود ضريبة",
   "The tax code is not known here": "كود الضريبة غير معروف هنا",

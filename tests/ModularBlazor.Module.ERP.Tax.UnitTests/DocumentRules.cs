@@ -12,6 +12,8 @@ public sealed class DocumentRules
     [InlineData("credit-note", "sales", true)]
     [InlineData("bill", "purchases", false)]
     [InlineData("debit-note", "purchases", true)]
+    [InlineData("expense-claim", "purchases", false)]
+    [InlineData("petty-cash", "purchases", false)]
     public void TheKindDecidesTheSideAndWhetherItTakesBack(string kind, string side, bool takesBack)
     {
         var d = TaxDocument.Create("hq", kind, " 100 ", Day, "c1", "Acme", "أكمي", "123-456", "JE-1", [new TaxDocumentLine(1, "vat14", 14m, 100m, 14m)]);

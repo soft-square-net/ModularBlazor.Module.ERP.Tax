@@ -15,6 +15,9 @@ public static class TaxEvents
     /// <summary>The tax of a posted bill or debit note, or the withholding of a posted receipt or payment.</summary>
     public const string TaxPosted = "erp-finance.tax-posted.v1";
 
+    /// <summary>The reclaimed input VAT of a booked expense claim or petty cash spend (Expenses).</summary>
+    public const string ExpenseTaxPosted = "erp-expenses.tax-posted.v1";
+
     /// <summary>A journal entry was posted, a reversal too (the totals of the tax accounts).</summary>
     public const string JournalPosted = "erp-finance.journal-posted.v1";
 
@@ -22,5 +25,5 @@ public static class TaxEvents
     public const string ReturnFiled = "erp-tax.return-filed.v1";
 
     /// <summary>The patterns this module handles (the manifest's <c>Subscriptions</c>).</summary>
-    public static IReadOnlyList<string> Subscriptions { get; } = [CompanyChanged, TaxCodeChanged, SalesPosted, TaxPosted, JournalPosted];
+    public static IReadOnlyList<string> Subscriptions { get; } = [CompanyChanged, TaxCodeChanged, SalesPosted, TaxPosted, ExpenseTaxPosted, JournalPosted];
 }

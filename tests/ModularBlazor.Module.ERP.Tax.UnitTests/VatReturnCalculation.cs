@@ -58,6 +58,23 @@ public sealed class VatReturnCalculation
     }
 
     [Fact]
+    public void AnExpenseClaimAndAPettyCashSpendAreInputTaxLikeABill()
+    {
+        var docs = new[]
+        {
+            Doc("bill", "B1", new DateOnly(2027, 3, 8), "VAT14", 500m, 70m),
+            Doc("expense-claim", "EX-000001", new DateOnly(2027, 3, 9), "VAT14", 100m, 14m),
+            Doc("petty-cash", "CASH-1-0002", new DateOnly(2027, 3, 10), "VAT14", 50m, 7m),
+            Doc("expense-claim", "EX-000002", new DateOnly(2027, 3, 11), null, 80m, 11.2m),   // the category had no tax code
+        };
+
+        var p = VatReturnCalculator.Figures("monthly", 2027, 3, docs, Layout, Known, 0m);
+
+        p.Boxes.Single(b => b.Box.Code == "P-STD").ShouldSatisfyAllConditions(b => b.Net.ShouldBe(650m), b => b.Tax.ShouldBe(91m), b => b.Documents.ShouldBe(3));
+        (p.Input, p.NotClassified).ShouldBe((91m, 1));
+    }
+
+    [Fact]
     public void ExcessInputTaxIsCarriedForwardAndUsedByTheNextPeriods()
     {
         var docs = new[]

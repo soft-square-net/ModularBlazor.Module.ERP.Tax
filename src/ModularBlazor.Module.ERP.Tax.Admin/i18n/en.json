@@ -90,6 +90,8 @@
   "Invoice": "Invoice",
   "Credit note": "Credit note",
   "Bill": "Bill",
+  "Expense claim": "Expense claim",
+  "Petty cash spend": "Petty cash spend",
   "Debit note": "Debit note",
   "The line has no tax code": "The line has no tax code",
   "The tax code is not known here": "The tax code is not known here",

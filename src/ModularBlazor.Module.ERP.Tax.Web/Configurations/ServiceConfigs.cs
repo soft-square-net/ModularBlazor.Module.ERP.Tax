@@ -30,6 +30,7 @@ public static class ServiceConfigs
 
         services.AddIntegrationHandler<SalesPostedHandler>(TaxEvents.SalesPosted);
         services.AddIntegrationHandler<TaxPostedHandler>(TaxEvents.TaxPosted);
+        services.AddIntegrationHandler<ExpenseTaxPostedHandler>(TaxEvents.ExpenseTaxPosted);
         services.AddIntegrationHandler<JournalPostedHandler>(TaxEvents.JournalPosted);
 
         services.AddMediatorSourceGen();
